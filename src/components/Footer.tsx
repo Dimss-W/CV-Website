@@ -70,6 +70,14 @@ export default function Footer() {
             <span>Tailwind CSS</span>
             <span>•</span>
             <span className="text-emerald-400">Production Ready</span>
+            <span>•</span>
+            <a
+              href="/dashboard"
+              className="text-zinc-600 hover:text-zinc-400 transition-colors"
+              title="Dashboard Analitik Trafik (Khusus Dimas Wijanarko)"
+            >
+              Analytics
+            </a>
           </div>
         </div>
 
