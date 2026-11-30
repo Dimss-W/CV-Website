@@ -408,61 +408,31 @@ export async function getCertificatesData(): Promise<Certificate[]> {
 
 export async function submitContactMessage(message: ContactMessage): Promise<{ success: boolean; message: string }> {
   try {
-    // 1. Simpan salinan lokal di browser (dapat diakses di halaman /dashboard)
+    const newMessage = {
+      id: 'msg_' + Date.now() + '_' + Math.random().toString(36).substring(2, 6),
+      sender_name: message.sender_name,
+      sender_email: message.sender_email,
+      subject: message.subject || 'Pesan dari Form Portofolio',
+      message: message.message,
+      created_at: new Date().toISOString(),
+    };
+
+    // 1. Simpan langsung ke penyimpanan lokal browser untuk Dashboard
     if (typeof window !== 'undefined') {
       try {
         const stored = localStorage.getItem('dimas_contact_messages');
         const list = stored ? JSON.parse(stored) : [];
-        list.unshift({
-          id: 'msg_' + Date.now(),
-          sender_name: message.sender_name,
-          sender_email: message.sender_email,
-          subject: message.subject || 'Pesan dari Form Portofolio',
-          message: message.message,
-          created_at: new Date().toISOString(),
-        });
-        localStorage.setItem('dimas_contact_messages', JSON.stringify(list.slice(0, 50)));
+        list.unshift(newMessage);
+        localStorage.setItem('dimas_contact_messages', JSON.stringify(list.slice(0, 100)));
+
+        // Picu event custom agar dashboard real-time langsung terupdate seketika
+        window.dispatchEvent(new CustomEvent('dimas_message_received', { detail: newMessage }));
       } catch (e) {
         console.warn('Local message store error:', e);
       }
     }
 
-    // 2. Kirim email otomatis langsung ke dmswijanarko@gmail.com melalui FormSubmit AJAX
-    let emailSent = false;
-    let activationRequired = false;
-    try {
-      const emailRes = await fetch('https://formsubmit.co/ajax/dmswijanarko@gmail.com', {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          'Accept': 'application/json',
-        },
-        body: JSON.stringify({
-          name: message.sender_name,
-          email: message.sender_email,
-          _replyto: message.sender_email,
-          _subject: `[Portofolio CV] Pesan Baru dari ${message.sender_name}`,
-          message: message.message,
-          _template: 'table',
-          _captcha: 'false',
-        }),
-      });
-
-      const resJson = await emailRes.json().catch(() => null);
-      if (resJson) {
-        if (resJson.success === 'true' || resJson.success === true) {
-          emailSent = true;
-        } else if (resJson.message && resJson.message.toLowerCase().includes('activation')) {
-          activationRequired = true;
-        }
-      } else {
-        emailSent = emailRes.ok;
-      }
-    } catch (netErr) {
-      console.warn('FormSubmit network error:', netErr);
-    }
-
-    // 3. Cadangkan ke Supabase jika instance aktif
+    // 2. Simpan juga ke database Supabase tabel 'messages' (jika Supabase aktif)
     if (supabase) {
       try {
         await supabase.from('messages').insert([
@@ -478,25 +448,10 @@ export async function submitContactMessage(message: ContactMessage): Promise<{ s
       }
     }
 
-    if (activationRequired) {
-      return {
-        success: true,
-        message:
-          'Pesan Anda berhasil dicatat! Perhatian: FormSubmit telah mengirimkan email aktivasi ke dmswijanarko@gmail.com (silakan periksa folder Inbox atau Spam). Cukup klik tombol "Activate Form" 1 kali di email tersebut agar pesan selanjutnya otomatis langsung masuk ke Gmail Anda.',
-      };
-    }
-
-    if (emailSent) {
-      return {
-        success: true,
-        message: 'Terima kasih! Pesan Anda telah terkirim langsung ke Gmail Dimas Wijanarko.',
-      };
-    } else {
-      return {
-        success: true,
-        message: 'Pesan Anda berhasil diterima dan disimpan di sistem. Anda juga dapat menggunakan tombol Buka Aplikasi Email di sebelah kiri untuk kontak langsung.',
-      };
-    }
+    return {
+      success: true,
+      message: 'Terima kasih! Pesan Anda telah berhasil dikirim dan tersimpan di kotak masuk Dashboard Dimas Wijanarko.',
+    };
   } catch (err: unknown) {
     const errMessage = err instanceof Error ? err.message : 'Terjadi kesalahan tidak terduga.';
     return { success: false, message: 'Gagal mengirim pesan: ' + errMessage };

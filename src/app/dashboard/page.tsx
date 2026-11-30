@@ -1,45 +1,84 @@
 'use client';
 
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useCallback } from 'react';
 import Link from 'next/link';
 import {
-  getAnalyticsSummary,
+  getRealtimeAnalyticsSummary,
   getSavedContactMessages,
   deleteSavedMessage,
-  resetAnalyticsData,
-  setAnalyticsMode,
+  clearAllAnalyticsData,
   StoredMessage,
+  RealtimeVisitLog,
 } from '@/lib/analytics';
 
 export default function AnalyticsDashboardPage() {
-  const [data, setData] = useState<ReturnType<typeof getAnalyticsSummary> | null>(null);
+  const [data, setData] = useState<ReturnType<typeof getRealtimeAnalyticsSummary> | null>(null);
   const [messages, setMessages] = useState<StoredMessage[]>([]);
   const [isRefreshing, setIsRefreshing] = useState(false);
   const [activeTab, setActiveTab] = useState<'traffic' | 'messages'>('traffic');
+  const [lastUpdated, setLastUpdated] = useState<string>('');
 
-  const loadData = () => {
-    setIsRefreshing(true);
-    const summary = getAnalyticsSummary();
+  const loadData = useCallback(() => {
+    const summary = getRealtimeAnalyticsSummary();
     const msgs = getSavedContactMessages();
     setData(summary);
     setMessages(msgs);
-    setTimeout(() => setIsRefreshing(false), 300);
-  };
+    const now = new Date();
+    setLastUpdated(now.toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit', second: '2-digit' }));
+  }, []);
 
   useEffect(() => {
     loadData();
-  }, []);
+
+    // 1. Polling otomatis berkala setiap 2.5 detik untuk pembaruan realtime
+    const interval = setInterval(() => {
+      loadData();
+    }, 2500);
+
+    // 2. Listener event lokal & sinkronisasi realtime
+    const handleVisitEvent = () => loadData();
+    const handleMsgEvent = () => loadData();
+
+    window.addEventListener('dimas_realtime_visit', handleVisitEvent);
+    window.addEventListener('dimas_message_received', handleMsgEvent);
+    window.addEventListener('dimas_messages_updated', handleMsgEvent);
+    window.addEventListener('dimas_realtime_cleared', handleVisitEvent);
+
+    // 3. Listener BroadcastChannel antar tab peramban
+    let bc: BroadcastChannel | null = null;
+    try {
+      if (typeof BroadcastChannel !== 'undefined') {
+        bc = new BroadcastChannel('dimas_traffic_sync_channel');
+        bc.onmessage = () => loadData();
+      }
+    } catch {}
+
+    return () => {
+      clearInterval(interval);
+      window.removeEventListener('dimas_realtime_visit', handleVisitEvent);
+      window.removeEventListener('dimas_message_received', handleMsgEvent);
+      window.removeEventListener('dimas_messages_updated', handleMsgEvent);
+      window.removeEventListener('dimas_realtime_cleared', handleVisitEvent);
+      if (bc) bc.close();
+    };
+  }, [loadData]);
+
+  const handleManualRefresh = () => {
+    setIsRefreshing(true);
+    loadData();
+    setTimeout(() => setIsRefreshing(false), 300);
+  };
+
+  const handleClearData = () => {
+    if (confirm('Apakah Anda yakin ingin mengosongkan seluruh riwayat kunjungan ke angka 0?')) {
+      clearAllAnalyticsData();
+      loadData();
+    }
+  };
 
   const handleDeleteMsg = (id: string) => {
     deleteSavedMessage(id);
     setMessages((prev) => prev.filter((m) => m.id !== id));
-  };
-
-  const handleResetData = () => {
-    if (confirm('Apakah Anda yakin ingin mereset data statistik kunjungan?')) {
-      resetAnalyticsData();
-      loadData();
-    }
   };
 
   if (!data) {
@@ -47,16 +86,16 @@ export default function AnalyticsDashboardPage() {
       <div className="min-h-screen bg-[#07090E] text-white flex items-center justify-center p-6">
         <div className="flex flex-col items-center gap-3">
           <i className="ri-loader-4-line animate-spin text-3xl text-emerald-400" />
-          <p className="text-sm font-mono text-zinc-400">Memuat Pemantauan Trafik dimaswijanarko.me...</p>
+          <p className="text-sm font-mono text-zinc-400">Memuat Pemantauan Real-Time dimaswijanarko.me...</p>
         </div>
       </div>
     );
   }
 
-  // Perhitungan SVG Area/Line Chart Tren Harian (14 Hari Terakhir)
-  const maxTrendView = Math.max(...data.dailyTrends.map((d) => d.views), 10);
+  // Perhitungan SVG Area/Line Chart Tren Harian (7 Hari Terakhir)
+  const maxTrendView = Math.max(...data.dailyTrends.map((d) => d.views), 5);
   const chartWidth = 720;
-  const chartHeight = 230;
+  const chartHeight = 220;
   const paddingX = 42;
   const paddingY = 32;
   const stepX = (chartWidth - paddingX * 2) / Math.max(data.dailyTrends.length - 1, 1);
@@ -87,52 +126,39 @@ export default function AnalyticsDashboardPage() {
           <div>
             <div className="flex items-center gap-2">
               <h1 className="text-sm sm:text-base font-bold text-white tracking-wide">
-                Monitoring Trafik Pengunjung Web
+                Monitoring Trafik Pengunjung Web Realtime
               </h1>
-              <span className="hidden sm:inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full text-[10px] font-mono bg-emerald-500/10 text-emerald-400 border border-emerald-500/20">
-                <span className="w-1.5 h-1.5 rounded-full bg-emerald-400"></span>
-                dimaswijanarko.me
+              <span className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full text-[10px] font-mono bg-emerald-500/10 text-emerald-400 border border-emerald-500/20">
+                <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse"></span>
+                Live Real-Time
               </span>
             </div>
             <p className="text-[11px] font-mono text-zinc-400">
-              Pemantauan jumlah orang yang mengakses tautan website Dimas Wijanarko
+              Link: <strong className="text-white">dimaswijanarko.me</strong> • Pembaruan otomatis per 2 detik (Terakhir: {lastUpdated} WIB)
             </p>
           </div>
         </div>
 
         <div className="flex items-center gap-2 sm:gap-3">
-          {/* Mode Switcher */}
+          {/* Refresh Manual */}
           <button
-            onClick={() => {
-              const newMode = data.isRealMode ? 'demo' : 'real';
-              setAnalyticsMode(newMode);
-              loadData();
-            }}
-            className={`px-3 py-1.5 rounded-lg border text-xs font-mono font-medium transition-all flex items-center gap-1.5 ${
-              data.isRealMode
-                ? 'bg-emerald-500/15 border-emerald-500/40 text-emerald-400 hover:bg-emerald-500/25'
-                : 'bg-zinc-800/80 border-zinc-700 text-zinc-300 hover:bg-zinc-700'
-            }`}
-            title="Klik untuk beralih mode data"
-          >
-            <i className={data.isRealMode ? 'ri-shield-check-line text-emerald-400' : 'ri-flask-line text-amber-400'} />
-            <span className="hidden md:inline">
-              {data.isRealMode ? 'Mode: 100% Data Riil' : 'Mode: Baseline Demo'}
-            </span>
-            <span className="text-[10px] opacity-75 underline ml-0.5 hidden sm:inline">
-              ({data.isRealMode ? 'Ganti ke Demo' : 'Ubah ke Data Riil / Mulai 0'})
-            </span>
-          </button>
-
-          {/* Refresh Button */}
-          <button
-            onClick={loadData}
+            onClick={handleManualRefresh}
             disabled={isRefreshing}
             className="px-3 py-1.5 rounded-lg bg-zinc-800/80 hover:bg-zinc-700 text-zinc-300 hover:text-white border border-zinc-700/80 text-xs font-medium transition-all flex items-center gap-1.5"
-            title="Segarkan Data"
+            title="Segarkan Data Sekarang"
           >
             <i className={`ri-refresh-line ${isRefreshing ? 'animate-spin' : ''}`} />
             <span className="hidden sm:inline">Refresh</span>
+          </button>
+
+          {/* Reset ke 0 */}
+          <button
+            onClick={handleClearData}
+            className="px-3 py-1.5 rounded-lg bg-zinc-900 hover:bg-red-950/60 text-zinc-400 hover:text-red-400 border border-zinc-800 hover:border-red-800/60 text-xs font-mono transition-all flex items-center gap-1.5"
+            title="Kosongkan riwayat kunjungan ke 0"
+          >
+            <i className="ri-delete-bin-line" />
+            <span className="hidden md:inline">Reset ke 0</span>
           </button>
 
           {/* Back to CV */}
@@ -160,7 +186,7 @@ export default function AnalyticsDashboardPage() {
             }`}
           >
             <i className="ri-line-chart-line text-emerald-400" />
-            <span>Grafik &amp; Statistik Kunjungan Web</span>
+            <span>Grafik &amp; Riwayat Akses Realtime</span>
           </button>
 
           <button
@@ -172,9 +198,9 @@ export default function AnalyticsDashboardPage() {
             }`}
           >
             <i className="ri-mail-line text-amber-400" />
-            <span>Kotak Masuk Form Kontak</span>
+            <span>Kotak Masuk Pesan Form</span>
             {messages.length > 0 && (
-              <span className="px-1.5 py-0.2 rounded-full bg-emerald-500 text-black text-[10px] font-bold">
+              <span className="px-2 py-0.5 rounded-full bg-emerald-500 text-black text-[10px] font-bold">
                 {messages.length}
               </span>
             )}
@@ -183,7 +209,7 @@ export default function AnalyticsDashboardPage() {
 
         {activeTab === 'traffic' && (
           <>
-            {/* 4 Summary Cards */}
+            {/* 4 Key Metric Cards (Zero Dummy Data) */}
             <div className="grid grid-cols-2 lg:grid-cols-4 gap-4 sm:gap-5">
               
               {/* Card 1: Total Kunjungan */}
@@ -200,7 +226,7 @@ export default function AnalyticsDashboardPage() {
                   </span>
                   <span className="text-xs font-mono text-zinc-400">kali dibuka</span>
                 </div>
-                <p className="text-[11px] text-zinc-500 mt-1">Total pageview link dimaswijanarko.me</p>
+                <p className="text-[11px] text-zinc-500 mt-1">Akumulasi kunjungan murni (real)</p>
               </div>
 
               {/* Card 2: Pengunjung Unik */}
@@ -217,7 +243,7 @@ export default function AnalyticsDashboardPage() {
                   </span>
                   <span className="text-xs font-mono text-cyan-400">orang</span>
                 </div>
-                <p className="text-[11px] text-zinc-500 mt-1">Estimasi individu berbeda yang mengakses</p>
+                <p className="text-[11px] text-zinc-500 mt-1">Individu unik terdeteksi</p>
               </div>
 
               {/* Card 3: Kunjungan Hari Ini */}
@@ -234,24 +260,24 @@ export default function AnalyticsDashboardPage() {
                   </span>
                   <span className="text-xs font-mono text-amber-400">hari ini</span>
                 </div>
-                <p className="text-[11px] text-zinc-500 mt-1">Aktivitas akses 24 jam terakhir</p>
+                <p className="text-[11px] text-zinc-500 mt-1">Akses pada tanggal hari ini</p>
               </div>
 
-              {/* Card 4: Kunjungan 7 Hari Terakhir */}
+              {/* Card 4: Total Pesan Masuk */}
               <div className="p-5 rounded-2xl bg-[#0D111A] border border-zinc-800/80 hover:border-zinc-700 transition-all">
                 <div className="flex items-center justify-between text-zinc-400 text-xs font-mono uppercase mb-2">
-                  <span>Akses 7 Hari Terakhir</span>
+                  <span>Pesan Formulir</span>
                   <div className="w-7 h-7 rounded-lg bg-purple-500/10 text-purple-400 flex items-center justify-center">
-                    <i className="ri-bar-chart-grouped-line" />
+                    <i className="ri-mail-unread-line" />
                   </div>
                 </div>
                 <div className="flex items-baseline gap-2">
                   <span className="text-2xl sm:text-3xl font-extrabold text-white tracking-tight">
-                    {data.weeklyViews.toLocaleString('id-ID')}
+                    {messages.length}
                   </span>
-                  <span className="text-xs font-mono text-purple-400">minggu ini</span>
+                  <span className="text-xs font-mono text-purple-400">pesan masuk</span>
                 </div>
-                <p className="text-[11px] text-zinc-500 mt-1">Total orang mengakses 1 minggu ini</p>
+                <p className="text-[11px] text-zinc-500 mt-1">Pesan dari formulir website</p>
               </div>
 
             </div>
@@ -261,31 +287,31 @@ export default function AnalyticsDashboardPage() {
               <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                 <div>
                   <h2 className="text-base sm:text-lg font-bold text-white flex items-center gap-2">
-                    <span>Grafik Kunjungan Harian ke dimaswijanarko.me</span>
+                    <span>Grafik Jumlah Orang yang Mengakses dimaswijanarko.me</span>
                     <span className="text-xs font-mono font-normal text-emerald-400 bg-emerald-500/10 border border-emerald-500/20 px-2 py-0.5 rounded-md">
-                      14 Hari Terakhir
+                      7 Hari Terakhir
                     </span>
                   </h2>
                   <p className="text-xs text-zinc-400 mt-1">
-                    Memantau dinamika jumlah orang yang membuka link website Anda setiap harinya
+                    Visualisasi riil jumlah orang yang mengakses link website Anda setiap harinya
                   </p>
                 </div>
 
                 <div className="flex items-center gap-3 text-xs font-mono text-zinc-400">
                   <span className="flex items-center gap-1.5">
                     <span className="w-3 h-3 rounded-full bg-emerald-400 inline-block"></span>
-                    Jumlah Kunjungan
+                    Jumlah Kunjungan Riil
                   </span>
                 </div>
               </div>
 
-              {/* SVG Area & Curve Line Chart */}
+              {/* Area & Line Chart */}
               <div className="w-full overflow-x-auto no-scrollbar pt-3">
                 <div className="min-w-[550px]">
                   <svg viewBox={`0 0 ${chartWidth} ${chartHeight}`} className="w-full h-auto overflow-visible">
                     <defs>
-                      <linearGradient id="trafficGradient" x1="0" y1="0" x2="0" y2="1">
-                        <stop offset="0%" stopColor="#10B981" stopOpacity="0.45" />
+                      <linearGradient id="realtimeTrafficGrad" x1="0" y1="0" x2="0" y2="1">
+                        <stop offset="0%" stopColor="#10B981" stopOpacity="0.4" />
                         <stop offset="100%" stopColor="#10B981" stopOpacity="0.0" />
                       </linearGradient>
                     </defs>
@@ -319,7 +345,7 @@ export default function AnalyticsDashboardPage() {
                     })}
 
                     {/* Area Fill */}
-                    <path d={areaD} fill="url(#trafficGradient)" />
+                    <path d={areaD} fill="url(#realtimeTrafficGrad)" />
 
                     {/* Curve Line */}
                     <path
@@ -343,18 +369,18 @@ export default function AnalyticsDashboardPage() {
                         {/* Hover Tooltip Card */}
                         <g className="opacity-0 group-hover:opacity-100 transition-opacity pointer-events-none">
                           <rect
-                            x={pt.x - 48}
-                            y={pt.y - 44}
-                            width="96"
-                            height="32"
-                            rx="8"
+                            x={pt.x - 45}
+                            y={pt.y - 42}
+                            width="90"
+                            height="30"
+                            rx="6"
                             fill="#18181B"
                             stroke="#3F3F46"
                             strokeWidth="1"
                           />
                           <text
                             x={pt.x}
-                            y={pt.y - 28}
+                            y={pt.y - 27}
                             fill="#A1A1AA"
                             fontSize="9"
                             fontFamily="sans-serif"
@@ -364,13 +390,13 @@ export default function AnalyticsDashboardPage() {
                           </text>
                           <text
                             x={pt.x}
-                            y={pt.y - 16}
+                            y={pt.y - 15}
                             fill="#34D399"
                             fontSize="11"
                             fontWeight="bold"
                             textAnchor="middle"
                           >
-                            {pt.views} Orang Akses
+                            {pt.views} Akses
                           </text>
                         </g>
 
@@ -401,153 +427,95 @@ export default function AnalyticsDashboardPage() {
                 </div>
               </div>
 
-              <div className="flex flex-col sm:flex-row items-center justify-between text-xs text-zinc-400 font-mono border-t border-zinc-800/80 pt-3 mt-3 gap-2">
-                <span>💡 Arahkan kursor / sentuh titik grafik di atas untuk melihat detail per tanggal</span>
-                <span>Domain Link: <strong className="text-white">dimaswijanarko.me</strong></span>
-              </div>
-            </div>
-
-            {/* Split Section: Device & Recent Visits */}
-            <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
-              
-              {/* Left Column (5 cols): Perangkat yang Mengakses */}
-              <div className="lg:col-span-5 p-6 rounded-2xl bg-[#0D111A] border border-zinc-800/80 space-y-4">
-                <div>
-                  <h3 className="text-base font-semibold text-white">
-                    Perangkat yang Digunakan Pengunjung
-                  </h3>
-                  <p className="text-xs text-zinc-400 mt-0.5">
-                    Rasio orang yang membuka melalui HP smartphone vs Komputer Laptop
+              {data.totalViews === 0 && (
+                <div className="p-4 rounded-xl bg-zinc-900/60 border border-dashed border-zinc-800 text-center">
+                  <p className="text-xs text-zinc-400">
+                    Menunggu kunjungan link pertama... Begitu ada yang membuka <strong>dimaswijanarko.me</strong>, grafik ini akan langsung naik secara real-time!
                   </p>
                 </div>
+              )}
+            </div>
 
-                <div className="space-y-3 pt-2">
-                  {data.devices.map((dev) => (
-                    <div key={dev.label} className="p-3.5 rounded-xl bg-zinc-900/60 border border-zinc-800/80 space-y-2">
-                      <div className="flex items-center justify-between text-xs">
-                        <div className="flex items-center gap-2.5">
-                          <div className="w-7 h-7 rounded-lg bg-emerald-500/10 text-emerald-400 flex items-center justify-center text-sm">
-                            <i className={dev.icon} />
-                          </div>
-                          <span className="font-semibold text-white">{dev.label}</span>
-                        </div>
-                        <div className="flex items-center gap-2 font-mono">
-                          <span className="text-zinc-400 text-xs">{dev.count} sesi</span>
-                          <span className="font-bold text-white text-xs">{dev.percentage}%</span>
-                        </div>
-                      </div>
-
-                      <div className="w-full h-2 rounded-full bg-zinc-800 overflow-hidden">
-                        <div
-                          className="h-full rounded-full bg-emerald-500 transition-all duration-500"
-                          style={{ width: `${Math.max(dev.percentage, 3)}%` }}
-                        />
-                      </div>
-                    </div>
-                  ))}
+            {/* TABEL REAL-TIME: WAKTU AKSES (WIB) | PERANGKAT | SISTEM OPERASI | BROWSER */}
+            <div className="p-6 rounded-2xl bg-[#0D111A] border border-zinc-800/80 space-y-4">
+              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                <div>
+                  <h3 className="text-base font-semibold text-white flex items-center gap-2">
+                    <span className="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
+                    <span>Tabel Riwayat Akses Real-Time</span>
+                  </h3>
+                  <p className="text-xs text-zinc-400 mt-0.5">
+                    Mencatat Waktu Akses (WIB), Perangkat, Sistem Operasi, dan Browser setiap ada yang membuka link
+                  </p>
                 </div>
-
-                {/* Browser list */}
-                <div className="border-t border-zinc-800/80 pt-4 mt-2">
-                  <span className="text-xs font-mono uppercase text-zinc-400 block mb-2">
-                    Browser Populer
-                  </span>
-                  <div className="flex flex-wrap gap-2">
-                    {data.browsers.map((b) => (
-                      <span
-                        key={b.label}
-                        className="px-2.5 py-1 rounded-lg bg-zinc-900 border border-zinc-800 text-[11px] font-mono text-zinc-300 flex items-center gap-1.5"
-                      >
-                        <i className="ri-compass-3-line text-emerald-400" />
-                        <span>{b.label} ({b.percentage}%)</span>
-                      </span>
-                    ))}
-                  </div>
-                </div>
+                <span className="text-xs font-mono text-zinc-400">
+                  Total Tercatat: {data.recentLogs.length} Kunjungan
+                </span>
               </div>
 
-              {/* Right Column (7 cols): Riwayat Akses Terkini */}
-              <div className="lg:col-span-7 p-6 rounded-2xl bg-[#0D111A] border border-zinc-800/80 space-y-4">
-                <div className="flex items-center justify-between">
-                  <div>
-                    <h3 className="text-base font-semibold text-white">
-                      Riwayat Orang yang Baru Mengakses
-                    </h3>
-                    <p className="text-xs text-zinc-400 mt-0.5">
-                      Waktu dan perangkat saat tautan dimaswijanarko.me dibuka
-                    </p>
-                  </div>
-                  <span className="text-xs font-mono text-zinc-400">
-                    {data.recentLogs.length} Entri Terakhir
-                  </span>
+              {data.recentLogs.length === 0 ? (
+                <div className="text-center py-12 border border-dashed border-zinc-800 rounded-xl">
+                  <i className="ri-radar-line text-4xl text-zinc-600 block mb-2 animate-spin" />
+                  <p className="text-xs sm:text-sm text-zinc-400 font-medium">
+                    Belum ada pengunjung yang tercatat.
+                  </p>
+                  <p className="text-[11px] text-zinc-500 mt-1">
+                    Buka link <strong>dimaswijanarko.me</strong> di HP atau tab baru untuk melihat data langsung masuk secara real-time!
+                  </p>
                 </div>
-
+              ) : (
                 <div className="overflow-x-auto no-scrollbar border border-zinc-800 rounded-xl">
                   <table className="w-full text-left text-xs font-mono">
-                    <thead className="bg-zinc-900/80 text-zinc-400 uppercase text-[10px] border-b border-zinc-800">
+                    <thead className="bg-zinc-900/90 text-zinc-400 uppercase text-[10px] border-b border-zinc-800 tracking-wider">
                       <tr>
-                        <th className="py-2.5 px-4">Waktu Akses (WIB)</th>
-                        <th className="py-2.5 px-4">Perangkat</th>
-                        <th className="py-2.5 px-4">Sistem Operasi</th>
-                        <th className="py-2.5 px-4">Browser</th>
+                        <th className="py-3 px-4 font-bold text-emerald-400">Waktu Akses (WIB)</th>
+                        <th className="py-3 px-4 font-bold text-white">Perangkat</th>
+                        <th className="py-3 px-4 font-bold text-white">Sistem Operasi</th>
+                        <th className="py-3 px-4 font-bold text-white">Browser</th>
                       </tr>
                     </thead>
-                    <tbody className="divide-y divide-zinc-800/60">
-                      {data.recentLogs.slice(0, 15).map((log) => {
-                        const visitDate = new Date(log.timestamp);
-                        const timeStr = visitDate.toLocaleTimeString('id-ID', {
-                          hour: '2-digit',
-                          minute: '2-digit',
-                        });
-                        const dateStr = visitDate.toLocaleDateString('id-ID', {
-                          day: 'numeric',
-                          month: 'short',
-                        });
+                    <tbody className="divide-y divide-zinc-800/60 font-mono">
+                      {data.recentLogs.map((log: RealtimeVisitLog) => (
+                        <tr key={log.id} className="hover:bg-zinc-800/40 transition-colors">
+                          {/* Waktu Akses (WIB) */}
+                          <td className="py-3 px-4 text-zinc-200 whitespace-nowrap">
+                            <span className="font-bold text-emerald-300">{log.timeWIB}</span>
+                            <span className="text-zinc-500 text-[10px] block">{log.dateWIB}</span>
+                          </td>
 
-                        return (
-                          <tr key={log.id} className="hover:bg-zinc-800/30 transition-colors">
-                            <td className="py-2.5 px-4 text-zinc-300 whitespace-nowrap">
-                              <span className="text-white font-semibold">{timeStr}</span>
-                              <span className="text-zinc-500 text-[10px] ml-1.5">{dateStr}</span>
-                            </td>
-                            <td className="py-2.5 px-4 whitespace-nowrap">
-                              <span className="inline-flex items-center gap-1.5 text-zinc-200">
-                                <i
-                                  className={
-                                    log.device === 'Mobile'
-                                      ? 'ri-smartphone-line text-emerald-400'
-                                      : log.device === 'Tablet'
-                                      ? 'ri-tablet-line text-blue-400'
-                                      : 'ri-computer-line text-purple-400'
-                                  }
-                                />
-                                <span>{log.device}</span>
-                              </span>
-                            </td>
-                            <td className="py-2.5 px-4 text-zinc-400 whitespace-nowrap">
+                          {/* Perangkat */}
+                          <td className="py-3 px-4 whitespace-nowrap font-sans font-medium text-white">
+                            <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-zinc-900 border border-zinc-800 text-xs">
+                              <i
+                                className={
+                                  log.device === 'Smartphone / HP'
+                                    ? 'ri-smartphone-line text-emerald-400 text-sm'
+                                    : log.device === 'Tablet / iPad'
+                                    ? 'ri-tablet-line text-blue-400 text-sm'
+                                    : 'ri-computer-line text-purple-400 text-sm'
+                                }
+                              />
+                              <span>{log.device}</span>
+                            </span>
+                          </td>
+
+                          {/* Sistem Operasi */}
+                          <td className="py-3 px-4 text-zinc-300 whitespace-nowrap">
+                            <span className="px-2 py-0.5 rounded bg-zinc-800/70 border border-zinc-700/60 text-xs">
                               {log.os}
-                            </td>
-                            <td className="py-2.5 px-4 text-zinc-300 whitespace-nowrap">
-                              {log.browser}
-                            </td>
-                          </tr>
-                        );
-                      })}
+                            </span>
+                          </td>
+
+                          {/* Browser */}
+                          <td className="py-3 px-4 text-zinc-200 whitespace-nowrap font-medium">
+                            {log.browser}
+                          </td>
+                        </tr>
+                      ))}
                     </tbody>
                   </table>
                 </div>
-
-                <div className="flex items-center justify-between text-xs text-zinc-500 font-mono pt-1">
-                  <span>Pencatatan berjalan otomatis di latar belakang</span>
-                  <button
-                    onClick={handleResetData}
-                    className="text-zinc-500 hover:text-zinc-300 underline text-[11px] transition-colors"
-                  >
-                    Reset Hitungan
-                  </button>
-                </div>
-              </div>
-
+              )}
             </div>
           </>
         )}
@@ -561,7 +529,7 @@ export default function AnalyticsDashboardPage() {
                   Kotak Masuk Pesan Formulir Website
                 </h2>
                 <p className="text-xs text-zinc-400 mt-0.5">
-                  Daftar pesan yang dikirimkan pengunjung melalui formulir kontak portofolio Anda
+                  Setiap pesan yang diisi pengunjung formulir di website Anda langsung masuk dan tersimpan di sini secara realtime
                 </p>
               </div>
               <span className="text-xs font-mono px-3 py-1 rounded-full bg-emerald-500/10 text-emerald-400 border border-emerald-500/20 self-start sm:self-auto">
@@ -572,7 +540,10 @@ export default function AnalyticsDashboardPage() {
             {messages.length === 0 ? (
               <div className="text-center py-16 border border-dashed border-zinc-800 rounded-2xl">
                 <i className="ri-inbox-line text-4xl text-zinc-600 block mb-2" />
-                <p className="text-sm text-zinc-400">Belum ada pesan yang tersimpan di arsip formulir.</p>
+                <p className="text-sm text-zinc-400">Belum ada pesan masuk di formulir.</p>
+                <p className="text-xs text-zinc-500 mt-1">
+                  Saat pengunjung mengisi formulir di website, pesannya akan langsung muncul di sini secara otomatis.
+                </p>
               </div>
             ) : (
               <div className="space-y-4">
@@ -598,7 +569,7 @@ export default function AnalyticsDashboardPage() {
                               {msg.sender_email}
                             </span>
                           </h4>
-                          <span className="text-[11px] font-mono text-zinc-500">{dateStr}</span>
+                          <span className="text-[11px] font-mono text-zinc-500">{dateStr} WIB</span>
                         </div>
 
                         <div className="flex items-center gap-2">

@@ -50,7 +50,7 @@ export default function ContactSection({ profile }: ContactSectionProps) {
       if (res.success) {
         setStatusMessage({
           type: 'success',
-          text: res.message || 'Terima kasih! Pesan Anda telah terkirim langsung ke Gmail Dimas Wijanarko.',
+          text: res.message || 'Terima kasih! Pesan Anda telah terkirim dan tersimpan di kotak masuk Dashboard Dimas Wijanarko.',
         });
         setFormData({ sender_name: '', sender_email: '', message: '' });
       } else {

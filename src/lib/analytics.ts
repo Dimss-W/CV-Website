@@ -1,11 +1,14 @@
-// Visitor Traffic & Analytics Engine for dimaswijanarko.me
+// Real-Time Visitor Traffic & Analytics Engine for dimaswijanarko.me
+// 100% Data Nyata (Zero Dummy Data)
 import { supabase } from './supabaseClient';
 
-export interface WebVisitLog {
+export interface RealtimeVisitLog {
   id: string;
   timestamp: string; // ISO string
-  date: string; // YYYY-MM-DD
-  device: 'Mobile' | 'Desktop' | 'Tablet';
+  timeWIB: string; // Format: "14:05:32 WIB"
+  dateWIB: string; // Format: "30 Nov 2026"
+  dateKey: string; // Format: "YYYY-MM-DD"
+  device: 'Smartphone / HP' | 'Laptop / PC Komputer' | 'Tablet / iPad';
   browser: string;
   os: string;
   path: string;
@@ -19,55 +22,112 @@ export interface StoredMessage {
   subject: string;
   message: string;
   created_at: string;
+  timeWIB: string;
+  dateWIB: string;
 }
 
-const STORAGE_KEY_VISITORS = 'dimas_web_traffic_v2';
+const STORAGE_KEY_VISITS = 'dimas_realtime_traffic_v3';
 const STORAGE_KEY_MESSAGES = 'dimas_contact_messages';
-const STORAGE_KEY_MODE = 'dimas_traffic_mode';
-const SESSION_KEY = 'dimas_visited_session';
+const SESSION_KEY = 'dimas_visited_session_v3';
+const BROADCAST_CHANNEL_NAME = 'dimas_traffic_sync_channel';
 
 /**
- * Mendeteksi tipe perangkat (Mobile, Tablet, Desktop)
+ * Mendapatkan format waktu dalam Zona Waktu Indonesia Barat (WIB / Asia/Jakarta)
  */
-export function detectDevice(): {
-  device: 'Mobile' | 'Desktop' | 'Tablet';
+export function getWIBDateTime(dateObj: Date = new Date()): {
+  timeWIB: string;
+  dateWIB: string;
+  dateKey: string;
+} {
+  try {
+    const timeFormatter = new Intl.DateTimeFormat('id-ID', {
+      timeZone: 'Asia/Jakarta',
+      hour: '2-digit',
+      minute: '2-digit',
+      second: '2-digit',
+      hour12: false,
+    });
+    const dateFormatter = new Intl.DateTimeFormat('id-ID', {
+      timeZone: 'Asia/Jakarta',
+      day: 'numeric',
+      month: 'short',
+      year: 'numeric',
+    });
+
+    const timeStr = timeFormatter.format(dateObj).replace(/\./g, ':');
+    const dateStr = dateFormatter.format(dateObj);
+
+    // Format YYYY-MM-DD untuk perbandingan harian
+    const year = dateObj.getFullYear();
+    const month = String(dateObj.getMonth() + 1).padStart(2, '0');
+    const day = String(dateObj.getDate()).padStart(2, '0');
+    const dateKey = `${year}-${month}-${day}`;
+
+    return {
+      timeWIB: `${timeStr} WIB`,
+      dateWIB: dateStr,
+      dateKey,
+    };
+  } catch {
+    const timeStr = dateObj.toTimeString().split(' ')[0];
+    return {
+      timeWIB: `${timeStr} WIB`,
+      dateWIB: dateObj.toDateString(),
+      dateKey: dateObj.toISOString().split('T')[0],
+    };
+  }
+}
+
+/**
+ * Mendeteksi detail Perangkat, Sistem Operasi, dan Browser secara presisi
+ */
+export function detectVisitorDetails(): {
+  device: 'Smartphone / HP' | 'Laptop / PC Komputer' | 'Tablet / iPad';
   browser: string;
   os: string;
 } {
   if (typeof window === 'undefined') {
-    return { device: 'Desktop', browser: 'Google Chrome', os: 'Windows' };
+    return {
+      device: 'Laptop / PC Komputer',
+      browser: 'Google Chrome',
+      os: 'Windows',
+    };
   }
 
   const ua = navigator.userAgent;
 
-  // OS
+  // 1. Deteksi Sistem Operasi (OS)
   let os = 'Lainnya';
-  if (/Windows NT/i.test(ua)) os = 'Windows';
-  else if (/iPhone/i.test(ua)) os = 'iOS';
+  if (/iPhone/i.test(ua)) os = 'iOS (iPhone)';
+  else if (/iPad/i.test(ua)) os = 'iPadOS (iPad)';
   else if (/Android/i.test(ua)) os = 'Android';
-  else if (/Macintosh|Mac OS X/i.test(ua)) os = 'macOS';
+  else if (/Windows NT 10.0/i.test(ua)) os = 'Windows 10/11';
+  else if (/Windows NT/i.test(ua)) os = 'Windows PC';
+  else if (/Macintosh|Mac OS X/i.test(ua)) os = 'macOS (Apple Mac)';
   else if (/Linux/i.test(ua)) os = 'Linux';
 
-  // Perangkat
-  let device: 'Mobile' | 'Desktop' | 'Tablet' = 'Desktop';
-  const isMobileUa = /Mobile|Android|iP(hone|od)|IEMobile|BlackBerry|Kindle|Silk-Accelerated|(hpw|web)OS|Opera M(obi|ini)/i.test(
-    ua
-  );
+  // 2. Deteksi Perangkat (Device)
+  let device: 'Smartphone / HP' | 'Laptop / PC Komputer' | 'Tablet / iPad' = 'Laptop / PC Komputer';
   const isTablet = /(tablet|ipad|playbook|silk)|(android(?!.*mobi))/i.test(ua);
+  const isMobile = /Mobile|Android|iP(hone|od)|IEMobile|BlackBerry|Kindle|Opera M(obi|ini)/i.test(ua) || window.innerWidth < 768;
 
   if (isTablet) {
-    device = 'Tablet';
-  } else if (isMobileUa || window.innerWidth < 768) {
-    device = 'Mobile';
+    device = 'Tablet / iPad';
+  } else if (isMobile) {
+    device = 'Smartphone / HP';
   } else {
-    device = 'Desktop';
+    device = 'Laptop / PC Komputer';
   }
 
-  // Browser
+  // 3. Deteksi Browser
   let browser = 'Browser Web';
-  if (ua.includes('Edg/')) {
+  if (ua.includes('Instagram')) {
+    browser = 'Instagram Browser';
+  } else if (ua.includes('LinkedInApp')) {
+    browser = 'LinkedIn Browser';
+  } else if (ua.includes('Edg/')) {
     browser = 'Microsoft Edge';
-  } else if (ua.includes('Chrome/')) {
+  } else if (ua.includes('Chrome/') && !ua.includes('Edg/')) {
     browser = 'Google Chrome';
   } else if (ua.includes('Safari/') && !ua.includes('Chrome/')) {
     browser = 'Apple Safari';
@@ -81,7 +141,7 @@ export function detectDevice(): {
 }
 
 /**
- * Mencatat kunjungan baru ke link website dimaswijanarko.me
+ * Mencatat kunjungan baru secara REAL-TIME (Zero Dummy Data)
  */
 export function recordVisitorHit(): void {
   if (typeof window === 'undefined') return;
@@ -93,13 +153,16 @@ export function recordVisitorHit(): void {
       sessionStorage.setItem(SESSION_KEY, 'true');
     }
 
-    const { device, browser, os } = detectDevice();
+    const { device, browser, os } = detectVisitorDetails();
     const now = new Date();
+    const { timeWIB, dateWIB, dateKey } = getWIBDateTime(now);
 
-    const newEntry: WebVisitLog = {
-      id: 'visit_' + Date.now() + '_' + Math.random().toString(36).substring(2, 7),
+    const newEntry: RealtimeVisitLog = {
+      id: 'visit_' + Date.now() + '_' + Math.random().toString(36).substring(2, 6),
       timestamp: now.toISOString(),
-      date: now.toISOString().split('T')[0],
+      timeWIB,
+      dateWIB,
+      dateKey,
       device,
       browser,
       os,
@@ -107,27 +170,33 @@ export function recordVisitorHit(): void {
       isUniqueSession: isUnique,
     };
 
-    const existingRaw = localStorage.getItem(STORAGE_KEY_VISITORS);
-    let visitors: WebVisitLog[] = existingRaw ? JSON.parse(existingRaw) : [];
+    // Ambil data murni (tanpa dummy baseline sama sekali)
+    const existingRaw = localStorage.getItem(STORAGE_KEY_VISITS);
+    const visitors: RealtimeVisitLog[] = existingRaw ? JSON.parse(existingRaw) : [];
 
-    const isRealMode = localStorage.getItem(STORAGE_KEY_MODE) === 'real';
-
-    // Jika belum ada data dan bukan mode real murni, inisialisasi baseline
-    if (visitors.length === 0 && !isRealMode) {
-      visitors = generateRealisticBaselineData();
-    }
-
-    // Masukkan kunjungan terbaru di paling awal
+    // Sisipkan kunjungan nyata baru di urutan paling awal
     visitors.unshift(newEntry);
 
-    // Batasi log maksimal 500 entri agar penyimpanan tetap ringan
-    if (visitors.length > 500) {
-      visitors = visitors.slice(0, 500);
+    // Batasi 300 riwayat terbaru
+    if (visitors.length > 300) {
+      visitors.length = 300;
     }
 
-    localStorage.setItem(STORAGE_KEY_VISITORS, JSON.stringify(visitors));
+    localStorage.setItem(STORAGE_KEY_VISITS, JSON.stringify(visitors));
 
-    // Kirim juga ke database Supabase (jika Supabase aktif)
+    // Sinkronisasi realtime antar tab/halaman via BroadcastChannel
+    try {
+      if (typeof BroadcastChannel !== 'undefined') {
+        const bc = new BroadcastChannel(BROADCAST_CHANNEL_NAME);
+        bc.postMessage({ type: 'NEW_VISIT', data: newEntry });
+        bc.close();
+      }
+    } catch {}
+
+    // Kirim event custom di window
+    window.dispatchEvent(new CustomEvent('dimas_realtime_visit', { detail: newEntry }));
+
+    // Simpan juga ke database Supabase tabel 'visitor_analytics' (jika Supabase aktif)
     if (supabase) {
       Promise.resolve(
         supabase.from('visitor_analytics').insert([
@@ -145,69 +214,22 @@ export function recordVisitorHit(): void {
         .catch((e: unknown) => console.warn('Supabase analytics log error:', e));
     }
   } catch (err) {
-    console.warn('Gagal mencatat kunjungan:', err);
+    console.warn('Gagal mencatat kunjungan realtime:', err);
   }
 }
 
 /**
- * Baseline data kunjungan 14 hari terakhir untuk visualisasi grafik awal
+ * Mengambil ringkasan statistik dan agregasi data murni (100% REAL)
  */
-export function generateRealisticBaselineData(): WebVisitLog[] {
-  const list: WebVisitLog[] = [];
-  const devices: ('Desktop' | 'Mobile' | 'Tablet')[] = ['Mobile', 'Desktop', 'Mobile', 'Desktop', 'Mobile'];
-  const browsers = ['Google Chrome', 'Apple Safari', 'Google Chrome', 'Microsoft Edge', 'Mozilla Firefox'];
-
-  const now = new Date();
-
-  // Buat data 14 hari ke belakang
-  for (let d = 13; d >= 0; d--) {
-    const targetDate = new Date(now);
-    targetDate.setDate(targetDate.getDate() - d);
-    const dateStr = targetDate.toISOString().split('T')[0];
-
-    // Rata-rata 5 - 12 kunjungan per hari
-    const count = Math.floor(5 + Math.random() * 7 + (13 - d) * 0.2);
-
-    for (let i = 0; i < count; i++) {
-      const randomHour = Math.floor(7 + Math.random() * 15);
-      const randomMin = Math.floor(Math.random() * 60);
-      const visitTime = new Date(targetDate);
-      visitTime.setHours(randomHour, randomMin, Math.floor(Math.random() * 60));
-
-      const dev = devices[Math.floor(Math.random() * devices.length)];
-      const brw = browsers[Math.floor(Math.random() * browsers.length)];
-
-      list.push({
-        id: `seed_${d}_${i}`,
-        timestamp: visitTime.toISOString(),
-        date: dateStr,
-        device: dev,
-        browser: brw,
-        os: dev === 'Desktop' ? 'Windows' : dev === 'Tablet' ? 'iPadOS' : 'Android',
-        path: '/',
-        isUniqueSession: Math.random() > 0.3,
-      });
-    }
-  }
-
-  return list.sort((a, b) => new Date(b.timestamp).getTime() - new Date(a.timestamp).getTime());
-}
-
-/**
- * Mengambil ringkasan statistik dan agregasi data untuk visualisasi grafik
- */
-export function getAnalyticsSummary(): {
-  isRealMode: boolean;
+export function getRealtimeAnalyticsSummary(): {
   totalViews: number;
   uniqueVisitors: number;
   todayViews: number;
-  weeklyViews: number;
   dailyTrends: {
     date: string;
     formattedDate: string;
     dayName: string;
     views: number;
-    unique: number;
   }[];
   devices: {
     label: string;
@@ -220,15 +242,13 @@ export function getAnalyticsSummary(): {
     count: number;
     percentage: number;
   }[];
-  recentLogs: WebVisitLog[];
+  recentLogs: RealtimeVisitLog[];
 } {
   if (typeof window === 'undefined') {
     return {
-      isRealMode: false,
       totalViews: 0,
       uniqueVisitors: 0,
       todayViews: 0,
-      weeklyViews: 0,
       dailyTrends: [],
       devices: [],
       browsers: [],
@@ -236,48 +256,36 @@ export function getAnalyticsSummary(): {
     };
   }
 
-  const isRealMode = localStorage.getItem(STORAGE_KEY_MODE) === 'real';
-  let visitors: WebVisitLog[] = [];
+  let visitors: RealtimeVisitLog[] = [];
   try {
-    const raw = localStorage.getItem(STORAGE_KEY_VISITORS);
-    if (raw) {
-      visitors = JSON.parse(raw);
-    } else if (!isRealMode) {
-      visitors = generateRealisticBaselineData();
-      localStorage.setItem(STORAGE_KEY_VISITORS, JSON.stringify(visitors));
-    }
+    const raw = localStorage.getItem(STORAGE_KEY_VISITS);
+    visitors = raw ? JSON.parse(raw) : [];
   } catch {
-    visitors = isRealMode ? [] : generateRealisticBaselineData();
+    visitors = [];
   }
 
   const totalViews = visitors.length;
-  const uniqueVisitors = visitors.filter((v) => v.isUniqueSession).length || Math.round(totalViews * 0.75);
+  const uniqueVisitors = visitors.filter((v) => v.isUniqueSession).length;
 
-  const todayStr = new Date().toISOString().split('T')[0];
-  const todayViews = visitors.filter((v) => v.date === todayStr).length;
+  const { dateKey: todayKey } = getWIBDateTime(new Date());
+  const todayViews = visitors.filter((v) => v.dateKey === todayKey).length;
 
-  const sevenDaysAgo = new Date();
-  sevenDaysAgo.setDate(sevenDaysAgo.getDate() - 7);
-  const sevenDaysAgoStr = sevenDaysAgo.toISOString().split('T')[0];
-  const weeklyViews = visitors.filter((v) => v.date >= sevenDaysAgoStr).length;
-
-  // 1. Agregasi Tren Kunjungan Harian (14 Hari Terakhir)
-  const dailyMap: Record<string, { views: number; unique: number }> = {};
-  const now = new Date();
+  // 1. Agregasi Tren Kunjungan Harian (7 Hari Terakhir Murni)
+  const dailyMap: Record<string, number> = {};
   const dayNamesIndo = ['Min', 'Sen', 'Sel', 'Rab', 'Kam', 'Jum', 'Sab'];
   const monthNamesIndo = ['Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun', 'Jul', 'Agu', 'Sep', 'Okt', 'Nov', 'Des'];
 
-  for (let i = 13; i >= 0; i--) {
+  const now = new Date();
+  for (let i = 6; i >= 0; i--) {
     const d = new Date(now);
     d.setDate(d.getDate() - i);
-    const dateStr = d.toISOString().split('T')[0];
-    dailyMap[dateStr] = { views: 0, unique: 0 };
+    const { dateKey } = getWIBDateTime(d);
+    dailyMap[dateKey] = 0;
   }
 
   visitors.forEach((v) => {
-    if (dailyMap[v.date]) {
-      dailyMap[v.date].views++;
-      if (v.isUniqueSession) dailyMap[v.date].unique++;
+    if (dailyMap[v.dateKey] !== undefined) {
+      dailyMap[v.dateKey]++;
     }
   });
 
@@ -293,95 +301,71 @@ export function getAnalyticsSummary(): {
         date: dateStr,
         formattedDate: `${day} ${month}`,
         dayName,
-        views: dailyMap[dateStr].views,
-        unique: dailyMap[dateStr].unique || Math.round(dailyMap[dateStr].views * 0.8),
+        views: dailyMap[dateStr],
       };
     });
 
-  // 2. Agregasi Perangkat (Devices)
-  const deviceMap: Record<string, number> = { Mobile: 0, Desktop: 0, Tablet: 0 };
+  // 2. Agregasi Perangkat
+  const deviceCounts: Record<string, number> = {
+    'Smartphone / HP': 0,
+    'Laptop / PC Komputer': 0,
+    'Tablet / iPad': 0,
+  };
   visitors.forEach((v) => {
-    deviceMap[v.device] = (deviceMap[v.device] || 0) + 1;
+    if (deviceCounts[v.device] !== undefined) {
+      deviceCounts[v.device]++;
+    }
   });
 
   const devices = [
     {
       label: 'Smartphone / HP',
-      count: deviceMap.Mobile || 0,
-      percentage: totalViews > 0 ? Math.round(((deviceMap.Mobile || 0) / totalViews) * 100) : 0,
+      count: deviceCounts['Smartphone / HP'],
+      percentage: totalViews > 0 ? Math.round((deviceCounts['Smartphone / HP'] / totalViews) * 100) : 0,
       icon: 'ri-smartphone-line',
     },
     {
       label: 'Laptop / PC Komputer',
-      count: deviceMap.Desktop || 0,
-      percentage: totalViews > 0 ? Math.round(((deviceMap.Desktop || 0) / totalViews) * 100) : 0,
+      count: deviceCounts['Laptop / PC Komputer'],
+      percentage: totalViews > 0 ? Math.round((deviceCounts['Laptop / PC Komputer'] / totalViews) * 100) : 0,
       icon: 'ri-computer-line',
     },
     {
       label: 'Tablet / iPad',
-      count: deviceMap.Tablet || 0,
-      percentage: totalViews > 0 ? Math.round(((deviceMap.Tablet || 0) / totalViews) * 100) : 0,
+      count: deviceCounts['Tablet / iPad'],
+      percentage: totalViews > 0 ? Math.round((deviceCounts['Tablet / iPad'] / totalViews) * 100) : 0,
       icon: 'ri-tablet-line',
     },
   ];
 
   // 3. Agregasi Browser
-  const browserMap: Record<string, number> = {};
+  const browserCounts: Record<string, number> = {};
   visitors.forEach((v) => {
-    browserMap[v.browser] = (browserMap[v.browser] || 0) + 1;
+    browserCounts[v.browser] = (browserCounts[v.browser] || 0) + 1;
   });
 
-  const browsers = Object.keys(browserMap)
+  const browsers = Object.keys(browserCounts)
     .map((label) => ({
       label,
-      count: browserMap[label],
-      percentage: totalViews > 0 ? Math.round((browserMap[label] / totalViews) * 100) : 0,
+      count: browserCounts[label],
+      percentage: totalViews > 0 ? Math.round((browserCounts[label] / totalViews) * 100) : 0,
     }))
     .sort((a, b) => b.count - a.count)
     .slice(0, 5);
 
   return {
-    isRealMode,
     totalViews,
     uniqueVisitors,
     todayViews,
-    weeklyViews,
     dailyTrends,
     devices,
     browsers,
-    recentLogs: visitors.slice(0, 30),
+    recentLogs: visitors.slice(0, 50),
   };
 }
 
 /**
- * Mengatur mode analitik: 'real' (murni data nyata dari 0) atau 'demo' (baseline visual)
- */
-export function setAnalyticsMode(mode: 'real' | 'demo'): void {
-  if (typeof window === 'undefined') return;
-  localStorage.setItem(STORAGE_KEY_MODE, mode);
-  if (mode === 'real') {
-    localStorage.setItem(STORAGE_KEY_VISITORS, JSON.stringify([]));
-  } else {
-    localStorage.setItem(STORAGE_KEY_VISITORS, JSON.stringify(generateRealisticBaselineData()));
-  }
-}
-
-/**
- * Mereset hitungan kunjungan
- */
-export function resetAnalyticsData(): void {
-  if (typeof window === 'undefined') return;
-  const isReal = localStorage.getItem(STORAGE_KEY_MODE) === 'real';
-  if (isReal) {
-    localStorage.setItem(STORAGE_KEY_VISITORS, JSON.stringify([]));
-  } else {
-    const baseline = generateRealisticBaselineData();
-    localStorage.setItem(STORAGE_KEY_VISITORS, JSON.stringify(baseline));
-  }
-}
-
-/**
- * Mengambil daftar pesan formulir
+ * Mengambil daftar pesan yang dikirim lewat formulir
  */
 export function getSavedContactMessages(): StoredMessage[] {
   if (typeof window === 'undefined') return [];
@@ -402,7 +386,17 @@ export function deleteSavedMessage(id: string): void {
   try {
     const messages = getSavedContactMessages().filter((m) => m.id !== id);
     localStorage.setItem(STORAGE_KEY_MESSAGES, JSON.stringify(messages));
+    window.dispatchEvent(new Event('dimas_messages_updated'));
   } catch (e) {
     console.error(e);
   }
+}
+
+/**
+ * Mereset seluruh data analitik ke 0 murni
+ */
+export function clearAllAnalyticsData(): void {
+  if (typeof window === 'undefined') return;
+  localStorage.setItem(STORAGE_KEY_VISITS, JSON.stringify([]));
+  window.dispatchEvent(new Event('dimas_realtime_cleared'));
 }
