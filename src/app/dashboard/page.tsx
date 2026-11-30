@@ -3,8 +3,8 @@
 import React, { useState, useEffect, useCallback } from 'react';
 import Link from 'next/link';
 import {
-  getRealtimeAnalyticsSummary,
-  getSavedContactMessages,
+  fetchRealtimeAnalyticsSummary,
+  fetchRealtimeMessages,
   deleteSavedMessage,
   clearAllAnalyticsData,
   StoredMessage,
@@ -12,19 +12,27 @@ import {
 } from '@/lib/analytics';
 
 export default function AnalyticsDashboardPage() {
-  const [data, setData] = useState<ReturnType<typeof getRealtimeAnalyticsSummary> | null>(null);
+  const [data, setData] = useState<Awaited<ReturnType<typeof fetchRealtimeAnalyticsSummary>> | null>(null);
   const [messages, setMessages] = useState<StoredMessage[]>([]);
   const [isRefreshing, setIsRefreshing] = useState(false);
   const [activeTab, setActiveTab] = useState<'traffic' | 'messages'>('traffic');
   const [lastUpdated, setLastUpdated] = useState<string>('');
 
-  const loadData = useCallback(() => {
-    const summary = getRealtimeAnalyticsSummary();
-    const msgs = getSavedContactMessages();
-    setData(summary);
-    setMessages(msgs);
-    const now = new Date();
-    setLastUpdated(now.toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit', second: '2-digit' }));
+  const loadData = useCallback(async () => {
+    try {
+      const [summary, msgs] = await Promise.all([
+        fetchRealtimeAnalyticsSummary(),
+        fetchRealtimeMessages(),
+      ]);
+      setData(summary);
+      setMessages(msgs);
+      const now = new Date();
+      setLastUpdated(
+        now.toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit', second: '2-digit' })
+      );
+    } catch (e) {
+      console.warn('Dashboard loadData error:', e);
+    }
   }, []);
 
   useEffect(() => {

@@ -247,8 +247,10 @@ export function recordVisitorHit(): void {
 
 /**
  * Mengambil ringkasan statistik dan agregasi data murni (100% REAL)
+ * Otomatis mengambil data dari Cloud Database Supabase (agar HP Android & iOS terdeteksi)
+ * dengan fallback ke penyimpanan lokal browser.
  */
-export function getRealtimeAnalyticsSummary(): {
+export async function fetchRealtimeAnalyticsSummary(): Promise<{
   totalViews: number;
   uniqueVisitors: number;
   todayViews: number;
@@ -270,34 +272,77 @@ export function getRealtimeAnalyticsSummary(): {
     percentage: number;
   }[];
   recentLogs: RealtimeVisitLog[];
-} {
-  if (typeof window === 'undefined') {
-    return {
-      totalViews: 0,
-      uniqueVisitors: 0,
-      todayViews: 0,
-      dailyTrends: [],
-      devices: [],
-      browsers: [],
-      recentLogs: [],
-    };
-  }
-
+}> {
   let visitors: RealtimeVisitLog[] = [];
-  try {
-    const raw = localStorage.getItem(STORAGE_KEY_VISITS);
-    visitors = raw ? JSON.parse(raw) : [];
-  } catch {
-    visitors = [];
+
+  // 1. Ambil data dari Cloud Supabase jika terhubung (sehingga mencakup Android, iOS, Laptop dll)
+  if (supabase) {
+    try {
+      const { data: cloudData, error } = await supabase
+        .from('visitor_analytics')
+        .select('*')
+        .order('created_at', { ascending: false })
+        .limit(300);
+
+      if (!error && cloudData && cloudData.length > 0) {
+        visitors = cloudData.map((row: {
+          id: string;
+          created_at: string;
+          device?: string;
+          browser?: string;
+          os?: string;
+          path?: string;
+        }) => {
+          const dt = new Date(row.created_at);
+          const { timeWIB, dateWIB, dateKey } = getWIBDateTime(dt);
+          return {
+            id: row.id,
+            timestamp: row.created_at,
+            timeWIB,
+            dateWIB,
+            dateKey,
+            device: (row.device || 'Laptop / PC Komputer') as 'Smartphone / HP' | 'Laptop / PC Komputer' | 'Tablet / iPad',
+            browser: row.browser || 'Browser Web',
+            os: row.os || 'Lainnya',
+            path: row.path || '/',
+            isUniqueSession: true,
+          };
+        });
+
+        // Simpan salinan di localStorage sebagai cadangan
+        if (typeof window !== 'undefined') {
+          localStorage.setItem(STORAGE_KEY_VISITS, JSON.stringify(visitors));
+        }
+      }
+    } catch (e) {
+      console.warn('Supabase fetch visitors error:', e);
+    }
   }
 
+  // 2. Jika Supabase belum mengembalikan data, baca dari localStorage
+  if (visitors.length === 0 && typeof window !== 'undefined') {
+    try {
+      const raw = localStorage.getItem(STORAGE_KEY_VISITS);
+      visitors = raw ? JSON.parse(raw) : [];
+    } catch {
+      visitors = [];
+    }
+  }
+
+  return computeAnalyticsSummary(visitors);
+}
+
+/**
+ * Fungsi kalkulasi metrik analitik dari daftar pengunjung
+ */
+export function computeAnalyticsSummary(visitors: RealtimeVisitLog[]) {
   const totalViews = visitors.length;
   const uniqueVisitors = visitors.filter((v) => v.isUniqueSession).length;
 
   const { dateKey: todayKey } = getWIBDateTime(new Date());
   const todayViews = visitors.filter((v) => v.dateKey === todayKey).length;
 
-  // 1. Agregasi Tren Kunjungan Harian (7 Hari Terakhir Murni)
+  // Agregasi Tren Kunjungan Harian (7 Hari Terakhir Murni)
   const dailyMap: Record<string, number> = {};
   const dayNamesIndo = ['Min', 'Sen', 'Sel', 'Rab', 'Kam', 'Jum', 'Sab'];
   const monthNamesIndo = ['Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun', 'Jul', 'Agu', 'Sep', 'Okt', 'Nov', 'Des'];
@@ -332,7 +377,7 @@ export function getRealtimeAnalyticsSummary(): {
       };
     });
 
-  // 2. Agregasi Perangkat
+  // Agregasi Perangkat
   const deviceCounts: Record<string, number> = {
     'Smartphone / HP': 0,
     'Laptop / PC Komputer': 0,
@@ -365,7 +410,7 @@ export function getRealtimeAnalyticsSummary(): {
     },
   ];
 
-  // 3. Agregasi Browser
+  // Agregasi Browser
   const browserCounts: Record<string, number> = {};
   visitors.forEach((v) => {
     browserCounts[v.browser] = (browserCounts[v.browser] || 0) + 1;
@@ -389,6 +434,70 @@ export function getRealtimeAnalyticsSummary(): {
     browsers,
     recentLogs: visitors.slice(0, 50),
   };
+}
+
+/**
+ * Mengambil ringkasan secara synchronous dari local memory/cache
+ */
+export function getRealtimeAnalyticsSummary() {
+  if (typeof window === 'undefined') {
+    return computeAnalyticsSummary([]);
+  }
+  let visitors: RealtimeVisitLog[] = [];
+  try {
+    const raw = localStorage.getItem(STORAGE_KEY_VISITS);
+    visitors = raw ? JSON.parse(raw) : [];
+  } catch {
+    visitors = [];
+  }
+  return computeAnalyticsSummary(visitors);
+}
+
+/**
+ * Mengambil daftar pesan formulir dari Supabase Cloud (dengan fallback lokal)
+ */
+export async function fetchRealtimeMessages(): Promise<StoredMessage[]> {
+  if (supabase) {
+    try {
+      const { data, error } = await supabase
+        .from('messages')
+        .select('*')
+        .order('created_at', { ascending: false })
+        .limit(100);
+
+      if (!error && data && data.length > 0) {
+        const msgs = data.map((row: {
+          id: string;
+          sender_name: string;
+          sender_email: string;
+          subject?: string;
+          message: string;
+          created_at: string;
+        }) => {
+          const dt = new Date(row.created_at);
+          const { timeWIB, dateWIB } = getWIBDateTime(dt);
+          return {
+            id: row.id,
+            sender_name: row.sender_name,
+            sender_email: row.sender_email,
+            subject: row.subject || 'Pesan dari Form Portofolio',
+            message: row.message,
+            created_at: row.created_at,
+            timeWIB,
+            dateWIB,
+          };
+        });
+        if (typeof window !== 'undefined') {
+          localStorage.setItem(STORAGE_KEY_MESSAGES, JSON.stringify(msgs));
+        }
+        return msgs;
+      }
+    } catch (e) {
+      console.warn('Supabase fetch messages error:', e);
+    }
+  }
+
+  return getSavedContactMessages();
 }
 
 /**
@@ -420,6 +529,10 @@ export function deleteSavedMessage(id: string): void {
     const messages = getSavedContactMessages().filter((m) => m.id !== id);
     localStorage.setItem(STORAGE_KEY_MESSAGES, JSON.stringify(messages));
     window.dispatchEvent(new Event('dimas_messages_updated'));
+
+    if (supabase) {
+      Promise.resolve(supabase.from('messages').delete().eq('id', id)).catch(() => {});
+    }
   } catch (e) {
     console.error(e);
   }
@@ -434,4 +547,10 @@ export function clearAllAnalyticsData(): void {
   localStorage.removeItem(LAST_VISIT_TIME_KEY);
   sessionStorage.removeItem(SESSION_LOCK_KEY);
   window.dispatchEvent(new Event('dimas_realtime_cleared'));
+
+  if (supabase) {
+    Promise.resolve(
+      supabase.from('visitor_analytics').delete().neq('id', '00000000-0000-0000-0000-000000000000')
+    ).catch(() => {});
+  }
 }
