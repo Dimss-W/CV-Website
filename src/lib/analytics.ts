@@ -1,4 +1,5 @@
 // Visitor Analytics & Source Tracking Engine for Dimas Wijanarko Portfolio
+import { supabase } from './supabaseClient';
 
 export type TrafficSourceKey =
   | 'linkedin'
@@ -265,8 +266,10 @@ export function recordVisitorHit(): void {
     const existingRaw = localStorage.getItem(STORAGE_KEY_VISITORS);
     let visitors: VisitorEntry[] = existingRaw ? JSON.parse(existingRaw) : [];
 
-    // Jika belum ada data sama sekali, inisialisasi dengan data historis baseline
-    if (visitors.length === 0) {
+    const isRealMode = localStorage.getItem('dimas_analytics_mode') === 'real';
+
+    // Jika belum ada data dan bukan mode real, inisialisasi baseline
+    if (visitors.length === 0 && !isRealMode) {
       visitors = generateRealisticBaselineData();
     }
 
@@ -279,6 +282,24 @@ export function recordVisitorHit(): void {
     }
 
     localStorage.setItem(STORAGE_KEY_VISITORS, JSON.stringify(visitors));
+
+    // Kirim juga ke database Supabase (jika Supabase aktif)
+    if (supabase) {
+      Promise.resolve(
+        supabase.from('visitor_analytics').insert([
+          {
+            source,
+            referrer: referrerClean,
+            device,
+            browser,
+            os,
+            path: window.location.pathname || '/',
+          },
+        ])
+      )
+        .then(() => {})
+        .catch((e: unknown) => console.warn('Supabase analytics log error:', e));
+    }
   } catch (err) {
     console.warn('Gagal mencatat data analitik pengunjung:', err);
   }
@@ -360,6 +381,7 @@ export function generateRealisticBaselineData(): VisitorEntry[] {
  * Mengambil ringkasan statistik dan agregasi data untuk visualisasi grafik
  */
 export function getAnalyticsSummary(): {
+  isRealMode: boolean;
   totalViews: number;
   uniqueVisitors: number;
   sources: {
@@ -396,6 +418,7 @@ export function getAnalyticsSummary(): {
 } {
   if (typeof window === 'undefined') {
     return {
+      isRealMode: false,
       totalViews: 0,
       uniqueVisitors: 0,
       sources: [],
@@ -406,15 +429,18 @@ export function getAnalyticsSummary(): {
     };
   }
 
+  const isRealMode = localStorage.getItem('dimas_analytics_mode') === 'real';
   let visitors: VisitorEntry[] = [];
   try {
     const raw = localStorage.getItem(STORAGE_KEY_VISITORS);
-    visitors = raw ? JSON.parse(raw) : generateRealisticBaselineData();
-    if (!raw) {
+    if (raw) {
+      visitors = JSON.parse(raw);
+    } else if (!isRealMode) {
+      visitors = generateRealisticBaselineData();
       localStorage.setItem(STORAGE_KEY_VISITORS, JSON.stringify(visitors));
     }
   } catch {
-    visitors = generateRealisticBaselineData();
+    visitors = isRealMode ? [] : generateRealisticBaselineData();
   }
 
   const totalViews = visitors.length;
@@ -538,6 +564,7 @@ export function getAnalyticsSummary(): {
     .slice(0, 5);
 
   return {
+    isRealMode,
     totalViews,
     uniqueVisitors,
     sources,
@@ -591,10 +618,28 @@ export function deleteSavedMessage(id: string): void {
 }
 
 /**
+ * Mengatur mode analitik: 'real' (murni data nyata dari 0) atau 'demo' (baseline visual)
+ */
+export function setAnalyticsMode(mode: 'real' | 'demo'): void {
+  if (typeof window === 'undefined') return;
+  localStorage.setItem('dimas_analytics_mode', mode);
+  if (mode === 'real') {
+    localStorage.setItem(STORAGE_KEY_VISITORS, JSON.stringify([]));
+  } else {
+    localStorage.setItem(STORAGE_KEY_VISITORS, JSON.stringify(generateRealisticBaselineData()));
+  }
+}
+
+/**
  * Mereset analitik ke data bersih
  */
 export function resetAnalyticsData(): void {
   if (typeof window === 'undefined') return;
-  const baseline = generateRealisticBaselineData();
-  localStorage.setItem(STORAGE_KEY_VISITORS, JSON.stringify(baseline));
+  const isReal = localStorage.getItem('dimas_analytics_mode') === 'real';
+  if (isReal) {
+    localStorage.setItem(STORAGE_KEY_VISITORS, JSON.stringify([]));
+  } else {
+    const baseline = generateRealisticBaselineData();
+    localStorage.setItem(STORAGE_KEY_VISITORS, JSON.stringify(baseline));
+  }
 }

@@ -7,6 +7,7 @@ import {
   getSavedContactMessages,
   deleteSavedMessage,
   resetAnalyticsData,
+  setAnalyticsMode,
   TrafficSourceKey,
   TRAFFIC_SOURCES,
   StoredMessage,
@@ -130,6 +131,28 @@ export default function AnalyticsDashboardPage() {
         </div>
 
         <div className="flex items-center gap-2 sm:gap-3">
+          <button
+            onClick={() => {
+              const newMode = data.isRealMode ? 'demo' : 'real';
+              setAnalyticsMode(newMode);
+              loadData();
+            }}
+            className={`px-3 py-1.5 rounded-lg border text-xs font-mono font-medium transition-all flex items-center gap-1.5 ${
+              data.isRealMode
+                ? 'bg-emerald-500/15 border-emerald-500/40 text-emerald-400 hover:bg-emerald-500/25'
+                : 'bg-amber-500/15 border-amber-500/40 text-amber-300 hover:bg-amber-500/25'
+            }`}
+            title="Klik untuk beralih antara data riil dan data demo visual"
+          >
+            <i className={data.isRealMode ? 'ri-shield-check-line' : 'ri-flask-line'} />
+            <span className="hidden md:inline">
+              {data.isRealMode ? 'Mode: 100% Data Riil' : 'Mode: Baseline Demo'}
+            </span>
+            <span className="text-[10px] opacity-80 underline ml-0.5 hidden sm:inline">
+              ({data.isRealMode ? 'Ganti ke Demo' : 'Ubah ke Riil Mulai 0'})
+            </span>
+          </button>
+
           <button
             onClick={loadData}
             disabled={isRefreshing}

@@ -77,13 +77,26 @@ CREATE TABLE IF NOT EXISTS messages (
   created_at TIMESTAMP WITH TIME ZONE DEFAULT timezone('utc'::text, now()) NOT NULL
 );
 
--- 7. Row Level Security
+-- 7. Buat Tabel Visitor Analytics (Pelacakan Pengunjung Real-time)
+CREATE TABLE IF NOT EXISTS visitor_analytics (
+  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  source TEXT NOT NULL,          -- 'instagram', 'linkedin', 'browser', 'github', 'whatsapp', 'google', 'other'
+  referrer TEXT,                 -- Referrer asli atau parameter (?ref=...)
+  device TEXT,                   -- 'Mobile', 'Desktop', 'Tablet'
+  browser TEXT,                  -- 'Google Chrome', 'Apple Safari', 'Instagram In-App', dll
+  os TEXT,                       -- 'Windows', 'Android', 'iOS', 'macOS'
+  path TEXT DEFAULT '/',
+  created_at TIMESTAMP WITH TIME ZONE DEFAULT timezone('utc'::text, now()) NOT NULL
+);
+
+-- 8. Row Level Security
 ALTER TABLE profiles ENABLE ROW LEVEL SECURITY;
 ALTER TABLE experiences ENABLE ROW LEVEL SECURITY;
 ALTER TABLE projects ENABLE ROW LEVEL SECURITY;
 ALTER TABLE skills ENABLE ROW LEVEL SECURITY;
 ALTER TABLE educations ENABLE ROW LEVEL SECURITY;
 ALTER TABLE messages ENABLE ROW LEVEL SECURITY;
+ALTER TABLE visitor_analytics ENABLE ROW LEVEL SECURITY;
 
 DO $$ BEGIN
   IF NOT EXISTS (SELECT 1 FROM pg_policies WHERE policyname = 'Public profiles are viewable by everyone') THEN
@@ -103,5 +116,11 @@ DO $$ BEGIN
   END IF;
   IF NOT EXISTS (SELECT 1 FROM pg_policies WHERE policyname = 'Anyone can insert messages') THEN
     CREATE POLICY "Anyone can insert messages" ON messages FOR INSERT WITH CHECK (true);
+  END IF;
+  IF NOT EXISTS (SELECT 1 FROM pg_policies WHERE policyname = 'Anyone can insert analytics') THEN
+    CREATE POLICY "Anyone can insert analytics" ON visitor_analytics FOR INSERT WITH CHECK (true);
+  END IF;
+  IF NOT EXISTS (SELECT 1 FROM pg_policies WHERE policyname = 'Anyone can view analytics') THEN
+    CREATE POLICY "Anyone can view analytics" ON visitor_analytics FOR SELECT USING (true);
   END IF;
 END $$;
