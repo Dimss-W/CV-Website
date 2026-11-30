@@ -66,7 +66,7 @@ export default function ContactSection({ profile }: ContactSectionProps) {
       });
     } finally {
       setLoading(false);
-      setTimeout(() => setStatusMessage(null), 6000);
+      setTimeout(() => setStatusMessage(null), 10000);
     }
   };
 

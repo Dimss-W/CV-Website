@@ -429,6 +429,7 @@ export async function submitContactMessage(message: ContactMessage): Promise<{ s
 
     // 2. Kirim email otomatis langsung ke dmswijanarko@gmail.com melalui FormSubmit AJAX
     let emailSent = false;
+    let activationRequired = false;
     try {
       const emailRes = await fetch('https://formsubmit.co/ajax/dmswijanarko@gmail.com', {
         method: 'POST',
@@ -446,7 +447,17 @@ export async function submitContactMessage(message: ContactMessage): Promise<{ s
           _captcha: 'false',
         }),
       });
-      emailSent = emailRes.ok;
+
+      const resJson = await emailRes.json().catch(() => null);
+      if (resJson) {
+        if (resJson.success === 'true' || resJson.success === true) {
+          emailSent = true;
+        } else if (resJson.message && resJson.message.toLowerCase().includes('activation')) {
+          activationRequired = true;
+        }
+      } else {
+        emailSent = emailRes.ok;
+      }
     } catch (netErr) {
       console.warn('FormSubmit network error:', netErr);
     }
@@ -467,6 +478,14 @@ export async function submitContactMessage(message: ContactMessage): Promise<{ s
       }
     }
 
+    if (activationRequired) {
+      return {
+        success: true,
+        message:
+          'Pesan Anda berhasil dicatat! Perhatian: FormSubmit telah mengirimkan email aktivasi ke dmswijanarko@gmail.com (silakan periksa folder Inbox atau Spam). Cukup klik tombol "Activate Form" 1 kali di email tersebut agar pesan selanjutnya otomatis langsung masuk ke Gmail Anda.',
+      };
+    }
+
     if (emailSent) {
       return {
         success: true,
@@ -475,7 +494,7 @@ export async function submitContactMessage(message: ContactMessage): Promise<{ s
     } else {
       return {
         success: true,
-        message: 'Pesan Anda berhasil diterima dan disimpan. Dimas Wijanarko akan segera merespons via email.',
+        message: 'Pesan Anda berhasil diterima dan disimpan di sistem. Anda juga dapat menggunakan tombol Buka Aplikasi Email di sebelah kiri untuk kontak langsung.',
       };
     }
   } catch (err: unknown) {
