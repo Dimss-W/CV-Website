@@ -1,17 +1,23 @@
 'use client';
 
 import { useEffect } from 'react';
+import { usePathname } from 'next/navigation';
 import { recordVisitorHit } from '@/lib/analytics';
 
 /**
- * Komponen tak terlihat untuk mencatat analitik trafik pengunjung portofolio
- * Otomatis mendeteksi sumber (Instagram, LinkedIn, Web Browser Langsung, WhatsApp, dll)
+ * Komponen pelacak kunjungan website.
+ * HANYA mencatat jika pengunjung membuka link utama CV (dimaswijanarko.me).
+ * TIDAK AKAN mencatat jika Anda membuka atau me-refresh halaman /dashboard atau /analytics!
  */
 export default function AnalyticsTracker() {
+  const pathname = usePathname();
+
   useEffect(() => {
-    // Jalankan pencatatan saat halaman dimuat di browser
-    recordVisitorHit();
-  }, []);
+    // Pastikan hanya halaman utama portofolio CV yang dihitung
+    if (pathname === '/' || pathname === '') {
+      recordVisitorHit();
+    }
+  }, [pathname]);
 
   return null;
 }

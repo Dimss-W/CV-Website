@@ -28,8 +28,10 @@ export interface StoredMessage {
 
 const STORAGE_KEY_VISITS = 'dimas_realtime_traffic_v3';
 const STORAGE_KEY_MESSAGES = 'dimas_contact_messages';
-const SESSION_KEY = 'dimas_visited_session_v3';
+const SESSION_LOCK_KEY = 'dimas_session_visit_recorded_v1';
+const LAST_VISIT_TIME_KEY = 'dimas_last_visit_timestamp_v1';
 const BROADCAST_CHANNEL_NAME = 'dimas_traffic_sync_channel';
+const VISIT_COOLDOWN_MS = 30 * 60 * 1000; // 30 menit sesi aktif per perangkat
 
 /**
  * Mendapatkan format waktu dalam Zona Waktu Indonesia Barat (WIB / Asia/Jakarta)
@@ -142,23 +144,48 @@ export function detectVisitorDetails(): {
 
 /**
  * Mencatat kunjungan baru secara REAL-TIME (Zero Dummy Data)
+ * Dilengkapi proteksi anti-spam refresh: jika 1 perangkat me-refresh halaman,
+ * kunjungan TIDAK akan terus bertambah.
  */
 export function recordVisitorHit(): void {
   if (typeof window === 'undefined') return;
 
   try {
-    const isSessionRecorded = sessionStorage.getItem(SESSION_KEY);
-    const isUnique = !isSessionRecorded;
-    if (isUnique) {
-      sessionStorage.setItem(SESSION_KEY, 'true');
+    const currentPath = window.location.pathname || '/';
+    // 1. HANYA rekam jika membuka halaman utama CV (dimaswijanarko.me / path '/')
+    // JANGAN PERNAH rekam jika yang dibuka adalah halaman /dashboard atau /analytics!
+    if (currentPath.startsWith('/dashboard') || currentPath.startsWith('/analytics')) {
+      return;
     }
 
+    const isSessionActive = sessionStorage.getItem(SESSION_LOCK_KEY);
+    const lastVisitStr = localStorage.getItem(LAST_VISIT_TIME_KEY);
+    const nowTime = Date.now();
+
+    // 2. Jika pengguna me-refresh halaman di tab/sesi yang sama -> ABAIKAN, JANGAN TAMBAH
+    if (isSessionActive) {
+      return;
+    }
+
+    // 3. Jika perangkat yang sama berkunjung kembali dalam jeda < 30 menit -> ABAIKAN
+    if (lastVisitStr) {
+      const lastVisitTime = parseInt(lastVisitStr, 10);
+      if (!isNaN(lastVisitTime) && nowTime - lastVisitTime < VISIT_COOLDOWN_MS) {
+        sessionStorage.setItem(SESSION_LOCK_KEY, 'true');
+        return;
+      }
+    }
+
+    // Kunci sesi peramban dan tandai waktu kunjungan perangkat
+    sessionStorage.setItem(SESSION_LOCK_KEY, 'true');
+    localStorage.setItem(LAST_VISIT_TIME_KEY, nowTime.toString());
+
     const { device, browser, os } = detectVisitorDetails();
-    const now = new Date();
+    const now = new Date(nowTime);
     const { timeWIB, dateWIB, dateKey } = getWIBDateTime(now);
 
     const newEntry: RealtimeVisitLog = {
-      id: 'visit_' + Date.now() + '_' + Math.random().toString(36).substring(2, 6),
+      id: 'visit_' + nowTime + '_' + Math.random().toString(36).substring(2, 6),
       timestamp: now.toISOString(),
       timeWIB,
       dateWIB,
@@ -167,7 +194,7 @@ export function recordVisitorHit(): void {
       browser,
       os,
       path: window.location.pathname || '/',
-      isUniqueSession: isUnique,
+      isUniqueSession: true,
     };
 
     // Ambil data murni (tanpa dummy baseline sama sekali)
@@ -404,5 +431,7 @@ export function deleteSavedMessage(id: string): void {
 export function clearAllAnalyticsData(): void {
   if (typeof window === 'undefined') return;
   localStorage.setItem(STORAGE_KEY_VISITS, JSON.stringify([]));
+  localStorage.removeItem(LAST_VISIT_TIME_KEY);
+  sessionStorage.removeItem(SESSION_LOCK_KEY);
   window.dispatchEvent(new Event('dimas_realtime_cleared'));
 }
