@@ -372,7 +372,13 @@ export function getSavedContactMessages(): StoredMessage[] {
   try {
     const raw = localStorage.getItem(STORAGE_KEY_MESSAGES);
     if (!raw) return [];
-    return JSON.parse(raw);
+    const list: StoredMessage[] = JSON.parse(raw);
+    // Bersihkan otomatis pesan contoh dummy awal (PT Mitra Solusi Digital) jika masih tersisa di browser
+    const cleaned = list.filter((m) => m.id !== 'msg_sample_1' && m.sender_name !== 'PT Mitra Solusi Digital');
+    if (cleaned.length !== list.length) {
+      localStorage.setItem(STORAGE_KEY_MESSAGES, JSON.stringify(cleaned));
+    }
+    return cleaned;
   } catch {
     return [];
   }
