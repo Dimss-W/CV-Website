@@ -21,7 +21,7 @@ class SectionDivider(Flowable):
         self.font_size = font_size
         self.text_color = text_color
         self.line_color = line_color
-        self.height = font_size + 7
+        self.height = font_size + 5.5
 
     def wrap(self, availWidth, availHeight):
         return self.width, self.height
@@ -88,7 +88,7 @@ class DoubleHR(Flowable):
 
 def build_ats_cv(output_path):
     margin_lr = 36
-    margin_tb = 24
+    margin_tb = 20
     usable_w = A4[0] - (margin_lr * 2) # 523.27 pt
 
     doc = SimpleDocTemplate(
@@ -175,12 +175,12 @@ def build_ats_cv(output_path):
         parent=styles['Normal'],
         fontName='Times-Roman',
         fontSize=8.4,
-        leading=11.4,
+        leading=11.0,
         textColor=c_black,
         alignment=TA_JUSTIFY,
         leftIndent=10,
         firstLineIndent=-7,
-        spaceAfter=1.6,
+        spaceAfter=1.2,
     )
 
     skill_badge_style = ParagraphStyle(
@@ -340,11 +340,19 @@ def build_ats_cv(output_path):
     story.append(Paragraph("• Lulus asesmen 10 unit kompetensi SKKNI: spesifikasi perangkat lunak, algoritma, debugging, profiling, dan software testing.", bullet_style))
 
     cert3_t = Table([
-        [Paragraph("<b>Juara 1 IT Bootcamp Software Development</b> – <i>FTI & Rektorat UBSI</i>", item_title_style),
-         Paragraph("2025", item_date_style)],
+        [Paragraph("<b>AI Agent for Programming (IBM SkillsBuild)</b> – <i>Hacktiv8 Indonesia &amp; IBM</i>", item_title_style),
+         Paragraph("2026", item_date_style)],
     ], colWidths=[usable_w - 140, 140])
     cert3_t.setStyle(TableStyle([('VALIGN', (0,0), (-1,-1), 'MIDDLE'), ('PADDING', (0,0), (-1,-1), 0)]))
     story.append(cert3_t)
+    story.append(Paragraph("• Menyelesaikan program IBM SkillsBuild University Education (9 jam) beserta proyek akhir (ID: 15112/H8/CSR/ISUE/V/2026).", bullet_style))
+
+    cert4_t = Table([
+        [Paragraph("<b>Juara 1 IT Bootcamp Software Development</b> – <i>FTI &amp; Rektorat UBSI</i>", item_title_style),
+         Paragraph("2025", item_date_style)],
+    ], colWidths=[usable_w - 140, 140])
+    cert4_t.setStyle(TableStyle([('VALIGN', (0,0), (-1,-1), 'MIDDLE'), ('PADDING', (0,0), (-1,-1), 0)]))
+    story.append(cert4_t)
     story.append(Paragraph("• Juara 1 tingkat nasional se-UBSI melalui platform Smart Tahfidz School (e-Sn: 19230181).", bullet_style))
     story.append(Spacer(1, 3.5))
 

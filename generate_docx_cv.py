@@ -18,8 +18,8 @@ def build_docx_cv(dest_paths):
     
     # Page Margins - Compact 1-Page Format
     for section in doc.sections:
-        section.top_margin = Inches(0.35)
-        section.bottom_margin = Inches(0.35)
+        section.top_margin = Inches(0.28)
+        section.bottom_margin = Inches(0.28)
         section.left_margin = Inches(0.5)
         section.right_margin = Inches(0.5)
         section.page_width = Inches(8.27)   # A4 width
@@ -125,8 +125,8 @@ def build_docx_cv(dest_paths):
         p.paragraph_format.left_indent = Inches(0.18)
         p.paragraph_format.first_line_indent = Inches(-0.14)
         p.paragraph_format.space_before = Pt(0)
-        p.paragraph_format.space_after = Pt(1.5)
-        p.paragraph_format.line_spacing = 1.12
+        p.paragraph_format.space_after = Pt(1.0)
+        p.paragraph_format.line_spacing = 1.08
         
         r_sym = p.add_run("•  ")
         r_sym.font.name = font_family
@@ -241,6 +241,9 @@ def build_docx_cv(dest_paths):
 
     add_item_row("Sertifikasi Kompetensi Analis Program (Program Analyst)", "BNSP & LSP UBSI", "2026 – 2029")
     add_bullet("Lulus asesmen 10 unit kompetensi SKKNI: spesifikasi perangkat lunak, algoritma, debugging, profiling, dan software testing.")
+
+    add_item_row("AI Agent for Programming (IBM SkillsBuild)", "Hacktiv8 Indonesia & IBM", "2026")
+    add_bullet("Menyelesaikan program IBM SkillsBuild University Education (9 jam) beserta proyek akhir (ID: 15112/H8/CSR/ISUE/V/2026).")
 
     add_item_row("Juara 1 IT Bootcamp Software Development", "FTI & Rektorat UBSI", "2025")
     add_bullet("Juara 1 tingkat nasional se-UBSI melalui platform Smart Tahfidz School (e-Sn: 19230181).")

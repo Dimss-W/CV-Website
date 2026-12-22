@@ -23,7 +23,7 @@ export default function AboutSection({ profile }: AboutSectionProps) {
     if (cmd === 'dimas.getTechStack()') {
       res = 'Flutter, Dart, Laravel, PHP, React, Next.js, Power BI, DAX, MySQL';
     } else if (cmd === 'dimas.getCertifications()') {
-      res = 'BNSP Database Administrator (No. Reg. DMS.1241.00936 2026) | BNSP Analis Program';
+      res = 'BNSP Database Administrator (No. Reg. DMS.1241.00936 2026) | BNSP Analis Program | IBM SkillsBuild × Hacktiv8 AI Agent';
     } else if (cmd === 'dimas.getHonors()') {
       res = 'Juara 1 IT Bootcamp Software Development (Desainer Grafis & UI Smart Tahfidz School)';
     } else if (cmd === 'dimas.getOrganization()') {
@@ -175,6 +175,7 @@ export default function AboutSection({ profile }: AboutSectionProps) {
                   <div className="pl-8 text-zinc-300">
                     bnsp_dba: <span className="text-zinc-100 font-semibold">true</span>,<br />
                     bnsp_analyst: <span className="text-zinc-100 font-semibold">true</span>,<br />
+                    ibm_ai_agent: <span className="text-zinc-100 font-semibold">true</span>,<br />
                     juara1_bootcamp: <span className="text-zinc-100 font-semibold">true</span>
                   </div>
                   <div className="pl-4">&#125;;</div>

@@ -292,6 +292,33 @@ export const defaultCertificates: Certificate[] = [
     ],
   },
   {
+    id: 'ibm-ai-agent-for-programming',
+    title: 'AI Agent for Programming',
+    subtitle: 'IBM SkillsBuild University Education Program',
+    issuer: 'IBM SkillsBuild & Hacktiv8 Indonesia',
+    credential_id: '15112/H8/CSR/ISUE/V/2026',
+    reg_number: 'Total Learning Hour: 9 Hours',
+    issue_date: '22 Desember 2026',
+    field: 'Artificial Intelligence & Software Development',
+    category: 'Certification',
+    badge: 'IBM SkillsBuild × Hacktiv8 Indonesia',
+    images: [
+      {
+        title: 'Certificate of Accomplishment: AI Agent for Programming',
+        url: '/certificates/ibm-ai-agent-for-programming.png',
+      },
+    ],
+    pdf_url: '/certificates/sertifikat-ibm-ai-agent-for-programming.pdf',
+    description: 'Menyelesaikan program IBM SkillsBuild University Education bertajuk AI Agent for Programming bersama Hacktiv8 Indonesia (9 jam pembelajaran) dan berhasil menyerahkan proyek akhir.',
+    details: 'Menuntaskan pelatihan IBM SkillsBuild University Education program dengan topik AI Agent for Programming yang diselenggarakan oleh Hacktiv8 Indonesia (periode 12 Desember 2026, total 9 jam pembelajaran) serta memenuhi persyaratan penyampaian proyek akhir (final project).',
+    skills: [
+      'AI Agent for Programming',
+      'IBM SkillsBuild',
+      'Final Project Delivery',
+      'AI-Assisted Development',
+    ],
+  },
+  {
     id: 'juara-1-it-bootcamp',
     title: 'Juara 1 IT Bootcamp Software Development (Seluruh Kampus Cabang UBSI)',
     subtitle: 'Pengembangan Website Madrasah Aliyah Smart Tahfidz School',

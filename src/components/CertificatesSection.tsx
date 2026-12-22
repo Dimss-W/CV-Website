@@ -52,12 +52,18 @@ export default function CertificatesSection({ certificates }: CertificatesSectio
           </h2>
           <p className="section-description">
             Validasi keahlian teknis resmi dari Badan Nasional Sertifikasi Profesi (BNSP), 
-            Lembaga Sertifikasi Profesi (LSP) UBSI, dan penghargaan akademik Juara 1 Software Development.
+            Lembaga Sertifikasi Profesi (LSP) UBSI, program IBM SkillsBuild × Hacktiv8 Indonesia, serta penghargaan Juara 1 Software Development.
           </p>
         </div>
 
         {/* Certificates Grid */}
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 sm:gap-6">
+        <div
+          className={`grid gap-6 sm:gap-6 ${
+            certificates.length === 4
+              ? 'grid-cols-1 md:grid-cols-2 max-w-5xl mx-auto'
+              : 'grid-cols-1 md:grid-cols-2 lg:grid-cols-3'
+          }`}
+        >
           {certificates.map((cert, idx) => {
             const hasMultipleImages = cert.images && cert.images.length > 1;
             const currentImgIdx = getImgIdx(cert.id);
