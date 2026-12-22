@@ -11,6 +11,7 @@ import ContactSection from '@/components/ContactSection';
 import Footer from '@/components/Footer';
 import ScrollObserver from '@/components/ScrollObserver';
 import MobileQuickDock from '@/components/MobileQuickDock';
+import { MotionProvider } from '@/components/MotionPrimitives';
 import {
   getProfileData,
   getExperiencesData,
@@ -42,31 +43,33 @@ export default async function HomePage() {
       <Navbar resumeUrl={profile.resume_url} />
 
       {/* Main Sections */}
-      <main className="main pb-16 lg:pb-0">
-        {/*==================== HERO / HOME ====================*/}
-        <Hero profile={profile} />
+      <MotionProvider>
+        <main className="main pb-16 lg:pb-0">
+          {/*==================== HERO / HOME ====================*/}
+          <Hero profile={profile} />
 
-        {/*==================== ABOUT ====================*/}
-        <AboutSection profile={profile} />
+          {/*==================== ABOUT ====================*/}
+          <AboutSection profile={profile} />
 
-        {/*==================== PROJECTS ====================*/}
-        <ProjectsSection projects={projects} />
+          {/*==================== PROJECTS ====================*/}
+          <ProjectsSection projects={projects} />
 
-        {/*==================== SKILLS ====================*/}
-        <SkillsSection skills={skills} />
+          {/*==================== SKILLS ====================*/}
+          <SkillsSection skills={skills} />
 
-        {/*==================== EXPERIENCE ====================*/}
-        <ExperienceSection experiences={experiences} />
+          {/*==================== EXPERIENCE ====================*/}
+          <ExperienceSection experiences={experiences} />
 
-        {/*==================== CERTIFICATES ====================*/}
-        <CertificatesSection certificates={certificates} />
+          {/*==================== CERTIFICATES ====================*/}
+          <CertificatesSection certificates={certificates} />
 
-        {/*==================== EDUCATION ====================*/}
-        <EducationSection educations={educations} />
+          {/*==================== EDUCATION ====================*/}
+          <EducationSection educations={educations} />
 
-        {/*==================== CONTACT ====================*/}
-        <ContactSection profile={profile} />
-      </main>
+          {/*==================== CONTACT ====================*/}
+          <ContactSection profile={profile} />
+        </main>
+      </MotionProvider>
 
       {/* Mobile Floating Quick Action Dock */}
       <MobileQuickDock />

@@ -1,7 +1,10 @@
 'use client';
 
 import React, { useState } from 'react';
+import { motion } from 'motion/react';
 import { Profile } from '@/types';
+import RevealWords from './RevealWords';
+import { MotionCard, MotionTag } from './MotionPrimitives';
 import { playTactileClick, playSoftPop } from '@/lib/sound';
 
 interface AboutSectionProps {
@@ -40,33 +43,44 @@ export default function AboutSection({ profile }: AboutSectionProps) {
       <div className="container max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 relative z-10">
         
         {/* Section Header */}
-        <div className="flex flex-col items-center text-center mb-14 sm:mb-16 reveal-on-scroll">
-          <div className="section-tag">
+        <div className="flex flex-col items-center text-center mb-14 sm:mb-16">
+          <MotionTag className="section-tag">
             <span>Profil &amp; Filosofi</span>
-          </div>
-          <h2 className="section-heading mb-4">
-            Ketajaman Analisis Bisnis &amp; Rekayasa Kode
-          </h2>
-          <p className="section-description">
-            Sebagai mahasiswa aktif S1 Sistem Informasi Universitas Bina Sarana Informatika, 
-            saya memadukan disiplin rekayasa kode bersih, arsitektur basis data relasional, dan pengembangan aplikasi interaktif modern.
-          </p>
+          </MotionTag>
+          <RevealWords
+            as="h2"
+            text="Ketajaman Analisis Bisnis & Rekayasa Kode"
+            className="section-heading mb-4"
+          />
+          <RevealWords
+            as="p"
+            mode="body"
+            text="Sebagai mahasiswa aktif S1 Sistem Informasi Universitas Bina Sarana Informatika, saya memadukan disiplin rekayasa kode bersih, arsitektur basis data relasional, dan pengembangan aplikasi interaktif modern."
+            className="section-description"
+          />
         </div>
 
         {/* 12-Column Bento Grid Layout */}
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 sm:gap-6 items-stretch">
           
           {/* Bento Card 1: Narasi Profil Utama (Col 7) */}
-          <div className="lg:col-span-7 p-6 sm:p-8 rounded-2xl bg-zinc-900/50 border border-zinc-800 flex flex-col justify-between reveal-left spotlight-card">
+          <MotionCard
+            direction="left"
+            hoverLift={-4}
+            hoverScale={1.005}
+            className="lg:col-span-7 p-6 sm:p-8 rounded-2xl bg-zinc-900/50 border border-zinc-800 hover:border-zinc-700 flex flex-col justify-between spotlight-card transition-colors"
+          >
             <div>
               <div className="flex items-center gap-2 text-xs font-mono font-semibold text-zinc-400 uppercase tracking-wider mb-4">
                 <i className="ri-user-line text-sm" />
                 <span>Dedikasi Profesional</span>
               </div>
 
-              <h3 className="text-xl sm:text-2xl font-bold text-white mb-4 leading-snug">
-                Fokus Pada Solusi Digital yang Bekerja Nyata di Lingkungan Produksi.
-              </h3>
+              <RevealWords
+                as="h3"
+                text="Fokus Pada Solusi Digital yang Bekerja Nyata di Lingkungan Produksi."
+                className="text-xl sm:text-2xl font-bold text-white mb-4 leading-snug"
+              />
 
               <p className="text-sm sm:text-base text-zinc-300 leading-relaxed mb-4">
                 {profile.bio}
@@ -74,34 +88,56 @@ export default function AboutSection({ profile }: AboutSectionProps) {
 
               <p className="text-xs sm:text-sm text-zinc-400 leading-relaxed mb-6">
                 Tidak sekadar menulis baris kode, saya menaruh perhatian besar pada 
-                arsitektur sistem yang bersih (*clean architecture*), integritas relasi basis data, 
+                arsitektur sistem yang bersih (clean architecture), integritas relasi basis data, 
                 efisiensi kueri SQL, serta kenyamanan antarmuka pengguna di berbagai resolusi layar.
               </p>
             </div>
 
             {/* Core Values Badges */}
             <div className="pt-5 border-t border-zinc-800 grid grid-cols-2 sm:grid-cols-4 gap-2.5 text-center">
-              <div className="p-2.5 rounded-xl bg-zinc-950/60 border border-zinc-800/80">
+              <motion.div
+                whileHover={{ y: -3, scale: 1.03 }}
+                transition={{ type: 'spring', stiffness: 380, damping: 22 }}
+                className="p-2.5 rounded-xl bg-zinc-950/60 border border-zinc-800/80 hover:border-zinc-700 transition-colors"
+              >
                 <i className="ri-code-box-line text-zinc-300 text-lg mb-1 block" />
                 <span className="text-xs font-medium text-zinc-300">Clean Code</span>
-              </div>
-              <div className="p-2.5 rounded-xl bg-zinc-950/60 border border-zinc-800/80">
+              </motion.div>
+              <motion.div
+                whileHover={{ y: -3, scale: 1.03 }}
+                transition={{ type: 'spring', stiffness: 380, damping: 22 }}
+                className="p-2.5 rounded-xl bg-zinc-950/60 border border-zinc-800/80 hover:border-zinc-700 transition-colors"
+              >
                 <i className="ri-database-2-line text-zinc-300 text-lg mb-1 block" />
                 <span className="text-xs font-medium text-zinc-300">Relational DB</span>
-              </div>
-              <div className="p-2.5 rounded-xl bg-zinc-950/60 border border-zinc-800/80">
+              </motion.div>
+              <motion.div
+                whileHover={{ y: -3, scale: 1.03 }}
+                transition={{ type: 'spring', stiffness: 380, damping: 22 }}
+                className="p-2.5 rounded-xl bg-zinc-950/60 border border-zinc-800/80 hover:border-zinc-700 transition-colors"
+              >
                 <i className="ri-speed-up-line text-zinc-300 text-lg mb-1 block" />
                 <span className="text-xs font-medium text-zinc-300">High Speed</span>
-              </div>
-              <div className="p-2.5 rounded-xl bg-zinc-950/60 border border-zinc-800/80">
+              </motion.div>
+              <motion.div
+                whileHover={{ y: -3, scale: 1.03 }}
+                transition={{ type: 'spring', stiffness: 380, damping: 22 }}
+                className="p-2.5 rounded-xl bg-zinc-950/60 border border-zinc-800/80 hover:border-zinc-700 transition-colors"
+              >
                 <i className="ri-shield-keyhole-line text-zinc-300 text-lg mb-1 block" />
                 <span className="text-xs font-medium text-zinc-300">Security</span>
-              </div>
+              </motion.div>
             </div>
-          </div>
+          </MotionCard>
 
           {/* Bento Card 2: Clean Developer Terminal (Col 5) */}
-          <div className="interactive-terminal-box lg:col-span-5 p-5 sm:p-6 rounded-2xl bg-zinc-950 border border-zinc-800 flex flex-col justify-between font-mono text-xs shadow-xl reveal-right delay-100">
+          <MotionCard
+            direction="right"
+            delay={0.08}
+            hoverLift={-4}
+            hoverScale={1.005}
+            className="interactive-terminal-box lg:col-span-5 p-5 sm:p-6 rounded-2xl bg-zinc-950 border border-zinc-800 hover:border-zinc-700 flex flex-col justify-between font-mono text-xs shadow-xl transition-colors"
+          >
             <div>
               {/* Window chrome header */}
               <div className="flex items-center justify-between pb-3 border-b border-zinc-800 mb-4">
@@ -250,10 +286,15 @@ export default function AboutSection({ profile }: AboutSectionProps) {
               </span>
               <span>Dimas Studio</span>
             </div>
-          </div>
+          </MotionCard>
 
           {/* Bento Card 3: Pengalaman Industri (Col 6) */}
-          <div className="lg:col-span-6 p-6 sm:p-7 rounded-2xl bg-zinc-900/50 border border-zinc-800 flex flex-col justify-between reveal-left delay-150 spotlight-card">
+          <MotionCard
+            direction="left"
+            delay={0.05}
+            hoverLift={-5}
+            className="lg:col-span-6 p-6 sm:p-7 rounded-2xl bg-zinc-900/50 border border-zinc-800 hover:border-zinc-700 flex flex-col justify-between spotlight-card transition-colors"
+          >
             <div>
               <div className="flex items-center gap-3 mb-4">
                 <div className="w-10 h-10 rounded-xl bg-zinc-800 border border-zinc-700 flex items-center justify-center text-zinc-200 text-xl">
@@ -270,7 +311,7 @@ export default function AboutSection({ profile }: AboutSectionProps) {
               </div>
 
               <p className="text-xs sm:text-sm text-zinc-300 leading-relaxed mb-4">
-                Mengembangkan sistem web operasional *Monitoring Realisasi Biaya &amp; Quality Control*, 
+                Mengembangkan sistem web operasional Monitoring Realisasi Biaya &amp; Quality Control, 
                 mengintegrasikan validasi dokumen BASTO, serta merancang dashboard Microsoft Power BI 
                 untuk pemantauan real-time deviasi anggaran dan prognosa proyek.
               </p>
@@ -287,10 +328,15 @@ export default function AboutSection({ profile }: AboutSectionProps) {
                 Pengawasan QC
               </span>
             </div>
-          </div>
+          </MotionCard>
 
           {/* Bento Card 4: Pengabdian & Mentoring (Col 6) */}
-          <div className="lg:col-span-6 p-6 sm:p-7 rounded-2xl bg-zinc-900/50 border border-zinc-800 flex flex-col justify-between reveal-right delay-200 spotlight-card">
+          <MotionCard
+            direction="right"
+            delay={0.12}
+            hoverLift={-5}
+            className="lg:col-span-6 p-6 sm:p-7 rounded-2xl bg-zinc-900/50 border border-zinc-800 hover:border-zinc-700 flex flex-col justify-between spotlight-card transition-colors"
+          >
             <div>
               <div className="flex items-center gap-3 mb-4">
                 <div className="w-10 h-10 rounded-xl bg-zinc-800 border border-zinc-700 flex items-center justify-center text-zinc-200 text-xl">
@@ -324,7 +370,7 @@ export default function AboutSection({ profile }: AboutSectionProps) {
                 Git Workflow
               </span>
             </div>
-          </div>
+          </MotionCard>
 
         </div>
 

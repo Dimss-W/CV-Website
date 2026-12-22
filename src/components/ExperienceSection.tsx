@@ -1,7 +1,10 @@
 'use client';
 
 import React, { useState, useEffect } from 'react';
+import { motion, AnimatePresence } from 'motion/react';
 import { Experience } from '@/types';
+import RevealWords from './RevealWords';
+import { MotionCard, MotionTag } from './MotionPrimitives';
 import { playTactileClick } from '@/lib/sound';
 
 interface ExperienceSectionProps {
@@ -50,17 +53,21 @@ export default function ExperienceSection({ experiences }: ExperienceSectionProp
       <div className="container max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 relative z-10">
         
         {/* Section Header */}
-        <div className="flex flex-col items-center text-center mb-14 sm:mb-16 reveal-on-scroll">
-          <div className="section-tag">
+        <div className="flex flex-col items-center text-center mb-14 sm:mb-16">
+          <MotionTag className="section-tag">
             <span>Rekam Jejak</span>
-          </div>
-          <h2 className="section-heading mb-4">
-            Pengalaman Industri &amp; Pengabdian
-          </h2>
-          <p className="section-description">
-            Keterlibatan nyata dalam membangun produk perangkat lunak, sistem operasional, 
-            serta dedikasi transfer pengetahuan bagi generasi siswa teknologi.
-          </p>
+          </MotionTag>
+          <RevealWords
+            as="h2"
+            text="Pengalaman Industri & Pengabdian"
+            className="section-heading mb-4"
+          />
+          <RevealWords
+            as="p"
+            mode="body"
+            text="Keterlibatan nyata dalam membangun produk perangkat lunak, sistem operasional, serta dedikasi transfer pengetahuan bagi generasi siswa teknologi."
+            className="section-description"
+          />
         </div>
 
         {/* Vertical Timeline */}
@@ -71,8 +78,7 @@ export default function ExperienceSection({ experiences }: ExperienceSectionProp
             return (
               <div
                 key={item.id || index}
-                className={`relative group ${index % 2 === 0 ? 'reveal-left' : 'reveal-right'}`}
-                style={{ transitionDelay: `${(index % 3) * 100}ms` }}
+                className="relative group"
               >
                 {/* Clean Timeline Dot */}
                 <div className="absolute -left-[31px] sm:-left-[39px] top-1.5 w-4 h-4 rounded-full bg-zinc-950 border-2 border-zinc-600 flex items-center justify-center group-hover:border-zinc-300 transition-colors">
@@ -80,7 +86,13 @@ export default function ExperienceSection({ experiences }: ExperienceSectionProp
                 </div>
 
                 {/* Experience Card */}
-                <div className="p-6 sm:p-7 rounded-2xl bg-zinc-900/40 border border-zinc-800 hover:border-zinc-700 transition-all duration-300 spotlight-card">
+                <MotionCard
+                  direction={index % 2 === 0 ? 'left' : 'right'}
+                  delay={(index % 3) * 0.08}
+                  hoverLift={-4}
+                  hoverScale={1.006}
+                  className="p-6 sm:p-7 rounded-2xl bg-zinc-900/40 border border-zinc-800 hover:border-zinc-700 transition-colors duration-300 spotlight-card"
+                >
                   {/* Card Header */}
                   <div className="flex flex-wrap items-start justify-between gap-3 mb-3">
                     <div>
@@ -163,7 +175,7 @@ export default function ExperienceSection({ experiences }: ExperienceSectionProp
                       ))}
                     </div>
                   )}
-                </div>
+                </MotionCard>
               </div>
             );
           })}
@@ -172,15 +184,27 @@ export default function ExperienceSection({ experiences }: ExperienceSectionProp
       </div>
 
       {/* Lightbox Modal */}
-      {modal.open && modal.exp && modal.exp.images && (
-        <div
-          className="fixed inset-0 z-50 bg-black/85 backdrop-blur-md flex items-center justify-center p-4 sm:p-6"
-          onClick={() => setModal((p) => ({ ...p, open: false }))}
-        >
-          <div
-            className="relative max-w-3xl w-full bg-zinc-950 border border-zinc-800 rounded-2xl p-5 sm:p-6 shadow-2xl overflow-hidden"
-            onClick={(e) => e.stopPropagation()}
+      <AnimatePresence>
+        {modal.open && modal.exp && modal.exp.images && (
+          <motion.div
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            transition={{ duration: 0.2 }}
+            className="fixed inset-0 z-50 bg-black/85 backdrop-blur-md flex items-center justify-center p-4 sm:p-6"
+            onClick={() => setModal((p) => ({ ...p, open: false }))}
+            role="dialog"
+            aria-modal="true"
+            data-lenis-prevent
           >
+            <motion.div
+              initial={{ opacity: 0, scale: 0.95, y: 16 }}
+              animate={{ opacity: 1, scale: 1, y: 0 }}
+              exit={{ opacity: 0, scale: 0.95, y: 16 }}
+              transition={{ type: 'spring', stiffness: 320, damping: 28 }}
+              className="relative max-w-3xl w-full bg-zinc-950 border border-zinc-800 rounded-2xl p-5 sm:p-6 shadow-2xl overflow-hidden"
+              onClick={(e) => e.stopPropagation()}
+            >
             {/* Modal header */}
             <div className="flex items-center justify-between pb-3 border-b border-zinc-800 mb-4">
               <div>
@@ -271,9 +295,10 @@ export default function ExperienceSection({ experiences }: ExperienceSectionProp
                 ))}
               </div>
             </div>
-          </div>
-        </div>
-      )}
+            </motion.div>
+          </motion.div>
+        )}
+      </AnimatePresence>
     </section>
   );
 }

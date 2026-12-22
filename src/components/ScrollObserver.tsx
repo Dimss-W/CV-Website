@@ -1,6 +1,15 @@
 'use client';
 
 import React, { useEffect, useRef, useState, useCallback } from 'react';
+import Lenis from 'lenis';
+import gsap from 'gsap';
+import { ScrollTrigger } from 'gsap/ScrollTrigger';
+
+declare global {
+  interface Window {
+    __lenis?: Lenis;
+  }
+}
 
 const SECTIONS = [
   { id: 'home', label: 'Beranda' },
@@ -16,6 +25,7 @@ const SECTIONS = [
 export default function ScrollObserver() {
   const cursorDotRef = useRef<HTMLDivElement | null>(null);
   const cursorRingRef = useRef<HTMLDivElement | null>(null);
+  const lenisRef = useRef<Lenis | null>(null);
 
   const [scrollProgress, setScrollProgress] = useState(0);
   const [showScrollUp, setShowScrollUp] = useState(false);
@@ -24,25 +34,108 @@ export default function ScrollObserver() {
   const [isHovering, setIsHovering] = useState(false);
   const [activeSection, setActiveSection] = useState('home');
 
-  // Handle smooth scroll to section
   const scrollToSection = useCallback((id: string) => {
     const el = document.getElementById(id);
-    if (el) {
+    if (!el) return;
+    if (lenisRef.current) {
+      lenisRef.current.scrollTo(el, { offset: -64, duration: 1.1 });
+    } else {
       el.scrollIntoView({ behavior: 'smooth', block: 'start' });
     }
   }, []);
 
   const scrollToTop = useCallback(() => {
-    window.scrollTo({ top: 0, behavior: 'smooth' });
+    if (lenisRef.current) {
+      lenisRef.current.scrollTo(0, { duration: 1.1 });
+    } else {
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
   }, []);
 
   useEffect(() => {
-    // Touch detection & reduced motion
+    gsap.registerPlugin(ScrollTrigger);
+
     const touch = 'ontouchstart' in window || navigator.maxTouchPoints > 0;
     setIsTouchDevice(touch);
 
     const mediaQuery = window.matchMedia('(prefers-reduced-motion: reduce)');
     setReducedMotion(mediaQuery.matches);
+
+    // Initialize Lenis Smooth Scroll synced with GSAP ScrollTrigger
+    let lenis: Lenis | null = null;
+    let tickerCallback: ((time: number) => void) | null = null;
+
+    if (!mediaQuery.matches) {
+      lenis = new Lenis({
+        duration: 1.15,
+        easing: (t) => Math.min(1, 1.001 - Math.pow(2, -10 * t)),
+        smoothWheel: true,
+        touchMultiplier: 1.4,
+        prevent: (node) =>
+          Boolean(
+            node instanceof Element &&
+              node.closest('[role="dialog"], [data-lenis-prevent]')
+          ),
+      });
+
+      lenisRef.current = lenis;
+      window.__lenis = lenis;
+
+      lenis.on('scroll', ScrollTrigger.update);
+
+      tickerCallback = (time: number) => {
+        lenis?.raf(time * 1000);
+      };
+      gsap.ticker.add(tickerCallback);
+      gsap.ticker.lagSmoothing(0);
+    }
+
+    // Intercept hash anchor links so all navigation uses Lenis smooth scroll
+    const handleAnchorClick = (e: MouseEvent) => {
+      const target = e.target as HTMLElement | null;
+      const anchor = target?.closest('a[href^="#"]') as HTMLAnchorElement | null;
+      if (!anchor) return;
+      const hash = anchor.getAttribute('href');
+      if (!hash || hash === '#') return;
+      const targetEl = document.getElementById(hash.slice(1));
+      if (!targetEl) return;
+
+      if (lenis) {
+        e.preventDefault();
+        lenis.scrollTo(targetEl, { offset: -64, duration: 1.1 });
+      }
+    };
+    document.addEventListener('click', handleAnchorClick);
+
+    // Pause Lenis while a modal locks body scroll
+    const bodyObserver = new MutationObserver(() => {
+      if (!lenis) return;
+      if (document.body.style.overflow === 'hidden') {
+        lenis.stop();
+      } else {
+        lenis.start();
+      }
+    });
+    bodyObserver.observe(document.body, {
+      attributes: true,
+      attributeFilter: ['style'],
+    });
+
+    // Keep ScrollTrigger & Lenis synced if dynamic filters resize <main>
+    let resizeTimer: ReturnType<typeof setTimeout> | null = null;
+    const mainEl = document.querySelector('main');
+    const resizeObserver = mainEl
+      ? new ResizeObserver(() => {
+          if (resizeTimer) clearTimeout(resizeTimer);
+          resizeTimer = setTimeout(() => {
+            lenis?.resize();
+            ScrollTrigger.refresh();
+          }, 120);
+        })
+      : null;
+    if (mainEl && resizeObserver) {
+      resizeObserver.observe(mainEl);
+    }
 
     // Dynamic scroll tracking & Section Spying
     const handleScroll = () => {
@@ -53,7 +146,6 @@ export default function ScrollObserver() {
       }
       setShowScrollUp(window.scrollY > 320);
 
-      // Section spy
       const scrollPos = window.scrollY + window.innerHeight * 0.35;
       for (let i = SECTIONS.length - 1; i >= 0; i--) {
         const el = document.getElementById(SECTIONS[i].id);
@@ -67,28 +159,9 @@ export default function ScrollObserver() {
     window.addEventListener('scroll', handleScroll, { passive: true });
     handleScroll();
 
-    // Multi-Archetype Intersection Observer for Optical Focus Reveals
-    const revealElements = document.querySelectorAll(
-      '.reveal-on-scroll, .reveal-left, .reveal-right, .reveal-scale, .reveal-card'
-    );
-
-    const observer = new IntersectionObserver(
-      (entries) => {
-        entries.forEach((entry) => {
-          if (entry.isIntersecting) {
-            entry.target.classList.add('is-revealed');
-          }
-        });
-      },
-      {
-        threshold: 0.12,
-        rootMargin: '0px 0px -40px 0px',
-      }
-    );
-
-    revealElements.forEach((el) => observer.observe(el));
-
     // Smooth Magnetic Cursor & Interactive Spotlight Tracking (Desktop Only)
+    let cleanCursor: (() => void) | undefined;
+
     if (!touch && !mediaQuery.matches) {
       let mouseX = window.innerWidth / 2;
       let mouseY = window.innerHeight / 2;
@@ -106,7 +179,6 @@ export default function ScrollObserver() {
           cursorDotRef.current.style.opacity = '1';
         }
 
-        // Spotlight card coordinate tracking
         const target = e.target as HTMLElement | null;
         const card = target?.closest('.spotlight-card') as HTMLElement | null;
         if (card) {
@@ -138,7 +210,6 @@ export default function ScrollObserver() {
         if (cursorRingRef.current) cursorRingRef.current.style.opacity = '0';
       };
 
-      // Silky spring physics loop for follower ring
       const animateCursor = () => {
         const ringLerp = 0.18;
         ringX += (mouseX - ringX) * ringLerp;
@@ -156,22 +227,29 @@ export default function ScrollObserver() {
       window.addEventListener('mousemove', handleMouseMove, { passive: true });
       window.addEventListener('mouseover', handleMouseOver, { passive: true });
       document.addEventListener('mouseleave', handleMouseLeave);
-
       rafId = requestAnimationFrame(animateCursor);
 
-      return () => {
-        window.removeEventListener('scroll', handleScroll);
+      cleanCursor = () => {
         window.removeEventListener('mousemove', handleMouseMove);
         window.removeEventListener('mouseover', handleMouseOver);
         document.removeEventListener('mouseleave', handleMouseLeave);
         cancelAnimationFrame(rafId);
-        observer.disconnect();
       };
     }
 
     return () => {
+      document.removeEventListener('click', handleAnchorClick);
       window.removeEventListener('scroll', handleScroll);
-      observer.disconnect();
+      bodyObserver.disconnect();
+      resizeObserver?.disconnect();
+      if (resizeTimer) clearTimeout(resizeTimer);
+      cleanCursor?.();
+      if (tickerCallback) gsap.ticker.remove(tickerCallback);
+      if (lenis) {
+        lenis.destroy();
+        if (window.__lenis === lenis) delete window.__lenis;
+        lenisRef.current = null;
+      }
     };
   }, []);
 
@@ -187,7 +265,6 @@ export default function ScrollObserver() {
       {/* Human-Crafted Magnetic Cursor (Desktop Only) */}
       {!isTouchDevice && !reducedMotion && (
         <>
-          {/* Smooth Follower Ring */}
           <div
             ref={cursorRingRef}
             className={`cursor-ring fixed top-0 left-0 w-8 h-8 -ml-4 -mt-4 rounded-full pointer-events-none z-[9998] opacity-0 transition-[border-color,background-color] duration-200 ease-out flex items-center justify-center ${
@@ -198,7 +275,6 @@ export default function ScrollObserver() {
             style={{ willChange: 'transform' }}
           />
 
-          {/* Precision Center Dot */}
           <div
             ref={cursorDotRef}
             className={`cursor-dot fixed top-0 left-0 w-1.5 h-1.5 -ml-[3px] -mt-[3px] rounded-full bg-white pointer-events-none z-[9999] opacity-0 transition-opacity duration-150 ${
@@ -225,12 +301,10 @@ export default function ScrollObserver() {
                 className="group relative flex items-center justify-center p-1 focus:outline-none"
                 aria-label={`Gulir ke bagian ${sec.label}`}
               >
-                {/* Tooltip Label on Hover */}
                 <span className="floating-rail-tooltip absolute right-7 px-2.5 py-1 rounded-lg bg-zinc-900 border border-zinc-700/80 text-[11px] font-medium text-white whitespace-nowrap opacity-0 group-hover:opacity-100 transition-all duration-200 pointer-events-none shadow-lg -translate-x-1 group-hover:translate-x-0">
                   {sec.label}
                 </span>
 
-                {/* Dot / Pill Indicator */}
                 <div
                   className={`transition-all duration-300 rounded-full ${
                     isActive
@@ -244,7 +318,7 @@ export default function ScrollObserver() {
         </div>
       </div>
 
-      {/* Refined Scroll-To-Top Button with Circular Progress Accent */}
+      {/* Refined Scroll-To-Top Button */}
       {showScrollUp && (
         <button
           type="button"

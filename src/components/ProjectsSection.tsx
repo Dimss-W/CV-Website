@@ -1,7 +1,10 @@
 'use client';
 
 import React, { useState, useEffect, useRef } from 'react';
+import { motion, AnimatePresence } from 'motion/react';
 import { Project } from '@/types';
+import RevealWords from './RevealWords';
+import { MotionCard, MotionTag } from './MotionPrimitives';
 import { playTactileClick, playSoftPop } from '@/lib/sound';
 
 interface ProjectsSectionProps {
@@ -95,17 +98,21 @@ export default function ProjectsSection({ projects }: ProjectsSectionProps) {
       <div className="container max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 relative z-10">
         
         {/* Section Header */}
-        <div className="flex flex-col items-center text-center mb-12 sm:mb-14 reveal-on-scroll">
-          <div className="section-tag">
+        <div className="flex flex-col items-center text-center mb-12 sm:mb-14">
+          <MotionTag className="section-tag">
             <span>Portofolio</span>
-          </div>
-          <h2 className="section-heading mb-4">
-            Produk Digital &amp; Solusi Rekayasa
-          </h2>
-          <p className="section-description">
-            Koleksi aplikasi web enterprise, aplikasi mobile terintegrasi, dan dashboard analitik
-            data yang dirancang dengan arsitektur tangguh dan digunakan secara nyata.
-          </p>
+          </MotionTag>
+          <RevealWords
+            as="h2"
+            text="Produk Digital & Solusi Rekayasa"
+            className="section-heading mb-4"
+          />
+          <RevealWords
+            as="p"
+            mode="body"
+            text="Koleksi aplikasi web enterprise, aplikasi mobile terintegrasi, dan dashboard analitik data yang dirancang dengan arsitektur tangguh dan digunakan secara nyata."
+            className="section-description"
+          />
 
           {/* Search & Filter Controls */}
           <div className="flex flex-col md:flex-row items-center justify-center gap-3 mt-8 w-full max-w-4xl">
@@ -172,10 +179,13 @@ export default function ProjectsSection({ projects }: ProjectsSectionProps) {
             const currentCaption = project.captions?.[currentSlide] || `${currentSlide + 1} / ${images.length}`;
 
             return (
-              <article
-                key={project.id || project.title || idx}
-                className="flex flex-col justify-between rounded-2xl bg-zinc-900/40 border border-zinc-800 hover:border-zinc-700 transition-all duration-300 overflow-hidden group h-full reveal-card spotlight-card"
-                style={{ transitionDelay: `${(idx % 3) * 100}ms` }}
+              <MotionCard
+                as="article"
+                key={`${activeCategory}-${project.id || project.title || idx}`}
+                delay={(idx % 3) * 0.07}
+                hoverLift={-6}
+                hoverScale={1.012}
+                className="flex flex-col justify-between rounded-2xl bg-zinc-900/40 border border-zinc-800 hover:border-zinc-700 transition-colors duration-300 overflow-hidden group h-full spotlight-card"
               >
                 {/* Media Showcase */}
                 <div
@@ -336,7 +346,7 @@ export default function ProjectsSection({ projects }: ProjectsSectionProps) {
                     </div>
                   </div>
                 </div>
-              </article>
+              </MotionCard>
             );
           })}
         </div>
@@ -344,17 +354,27 @@ export default function ProjectsSection({ projects }: ProjectsSectionProps) {
       </div>
 
       {/* Case Study Modal */}
-      {selectedProject && (
-        <div
-          className="fixed inset-0 z-50 bg-black/85 backdrop-blur-md flex items-center justify-center p-4 sm:p-6 overflow-y-auto"
-          onClick={() => setSelectedProject(null)}
-          role="dialog"
-          aria-modal="true"
-        >
-          <div
-            className="relative w-full max-w-3xl bg-zinc-950 border border-zinc-800 rounded-2xl p-5 sm:p-7 shadow-2xl my-auto overflow-hidden max-h-[90vh] flex flex-col"
-            onClick={(e) => e.stopPropagation()}
+      <AnimatePresence>
+        {selectedProject && (
+          <motion.div
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            transition={{ duration: 0.2 }}
+            className="fixed inset-0 z-50 bg-black/85 backdrop-blur-md flex items-center justify-center p-4 sm:p-6 overflow-y-auto"
+            onClick={() => setSelectedProject(null)}
+            role="dialog"
+            aria-modal="true"
+            data-lenis-prevent
           >
+            <motion.div
+              initial={{ opacity: 0, scale: 0.95, y: 16 }}
+              animate={{ opacity: 1, scale: 1, y: 0 }}
+              exit={{ opacity: 0, scale: 0.95, y: 16 }}
+              transition={{ type: 'spring', stiffness: 320, damping: 28 }}
+              className="relative w-full max-w-3xl bg-zinc-950 border border-zinc-800 rounded-2xl p-5 sm:p-7 shadow-2xl my-auto overflow-hidden max-h-[90vh] flex flex-col"
+              onClick={(e) => e.stopPropagation()}
+            >
             {/* Modal Header */}
             <div className="flex items-start justify-between gap-4 pb-4 border-b border-zinc-800 shrink-0">
               <div>
@@ -503,9 +523,10 @@ export default function ProjectsSection({ projects }: ProjectsSectionProps) {
                 )}
               </div>
             </div>
-          </div>
-        </div>
-      )}
+            </motion.div>
+          </motion.div>
+        )}
+      </AnimatePresence>
     </section>
   );
 }

@@ -37,12 +37,31 @@
 }
 
 html {
-  scroll-behavior: smooth;
   scroll-padding-top: 5rem;
   background-color: var(--bg-deep);
   color: var(--text-primary);
   font-family: var(--font-main);
   color-scheme: dark;
+}
+
+/* Lenis Smooth Scroll Base */
+html.lenis,
+html.lenis body {
+  height: auto;
+}
+
+.lenis:not(.lenis-autoToggle).lenis-stopped {
+  overflow: clip;
+}
+
+.lenis [data-lenis-prevent],
+.lenis [data-lenis-prevent-wheel],
+.lenis [data-lenis-prevent-touch] {
+  overscroll-behavior: contain;
+}
+
+.lenis.lenis-smooth iframe {
+  pointer-events: none;
 }
 
 body {
@@ -196,7 +215,7 @@ body {
   border-radius: 1.25rem;
   background: var(--bg-card);
   border: 1px solid var(--border-subtle);
-  transition: border-color 0.25s ease, background-color 0.25s ease, transform 0.3s cubic-bezier(0.16, 1, 0.3, 1), box-shadow 0.3s ease;
+  transition: border-color 0.25s ease, background-color 0.25s ease, box-shadow 0.3s ease;
   overflow: hidden;
 }
 
@@ -215,8 +234,11 @@ body {
 .spotlight-card:hover {
   border-color: var(--border-hover);
   background: var(--bg-card-hover);
-  transform: translateY(-2px);
   box-shadow: 0 12px 30px -10px rgba(0, 0, 0, 0.5);
+}
+
+.spotlight-card:not([data-motion-card="true"]):hover {
+  transform: translateY(-2px);
 }
 
 .spotlight-card:hover::before {

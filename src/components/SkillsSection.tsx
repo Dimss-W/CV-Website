@@ -1,7 +1,10 @@
 'use client';
 
 import React, { useState } from 'react';
+import { motion } from 'motion/react';
 import { Skill } from '@/types';
+import RevealWords from './RevealWords';
+import { MotionCard, MotionTag } from './MotionPrimitives';
 import { playTactileClick, playSoftPop } from '@/lib/sound';
 
 interface SkillsSectionProps {
@@ -135,17 +138,21 @@ export default function SkillsSection({}: SkillsSectionProps) {
       <div className="container max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 relative z-10">
         
         {/* Section Header */}
-        <div className="flex flex-col items-center text-center mb-12 sm:mb-14 reveal-on-scroll">
-          <div className="section-tag">
+        <div className="flex flex-col items-center text-center mb-12 sm:mb-14">
+          <MotionTag className="section-tag">
             <span>Keahlian</span>
-          </div>
-          <h2 className="section-heading mb-4">
-            Kompetensi Teknis &amp; Instrumen
-          </h2>
-          <p className="section-description">
-            Kombinasi kemampuan pengembangan aplikasi full-stack, tata kelola arsitektur basis data, 
-            dan analitik data yang teruji di lingkungan akademik dan industri.
-          </p>
+          </MotionTag>
+          <RevealWords
+            as="h2"
+            text="Kompetensi Teknis & Instrumen"
+            className="section-heading mb-4"
+          />
+          <RevealWords
+            as="p"
+            mode="body"
+            text="Kombinasi kemampuan pengembangan aplikasi full-stack, tata kelola arsitektur basis data, dan analitik data yang teruji di lingkungan akademik dan industri."
+            className="section-description"
+          />
 
           {/* Search & Category Filter Controls */}
           <div className="flex flex-col md:flex-row items-center justify-center gap-3 mt-8 w-full max-w-4xl">
@@ -189,10 +196,12 @@ export default function SkillsSection({}: SkillsSectionProps) {
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4 sm:gap-5">
           {filteredSkills.map((skill, idx) => {
             return (
-              <div
-                key={idx}
-                className="p-4 sm:p-5 rounded-2xl bg-zinc-900/40 border border-zinc-800 hover:border-zinc-700 transition-all duration-300 flex flex-col justify-between group reveal-card spotlight-card"
-                style={{ transitionDelay: `${(idx % 6) * 60}ms` }}
+              <MotionCard
+                key={`${activeTab}-${skill.name}`}
+                delay={(idx % 6) * 0.05}
+                hoverLift={-5}
+                hoverScale={1.015}
+                className="p-4 sm:p-5 rounded-2xl bg-zinc-900/40 border border-zinc-800 hover:border-zinc-700 transition-colors duration-300 flex flex-col justify-between group spotlight-card"
               >
                 <div>
                   <div className="flex items-center justify-between gap-3 mb-3">
@@ -221,9 +230,16 @@ export default function SkillsSection({}: SkillsSectionProps) {
 
                   {/* Clean Hairline Progress Meter */}
                   <div className="w-full h-1 rounded-full bg-zinc-800 overflow-hidden mb-2.5">
-                    <div
+                    <motion.div
+                      initial={{ width: 0 }}
+                      whileInView={{ width: `${skill.level}%` }}
+                      viewport={{ once: true, amount: 0.3 }}
+                      transition={{
+                        duration: 0.85,
+                        delay: (idx % 6) * 0.05 + 0.15,
+                        ease: [0.16, 1, 0.3, 1],
+                      }}
                       className="h-full rounded-full bg-zinc-300"
-                      style={{ width: `${skill.level}%` }}
                     />
                   </div>
 
@@ -236,7 +252,7 @@ export default function SkillsSection({}: SkillsSectionProps) {
                   <span>Penggunaan Nyata</span>
                   <i className="ri-check-line text-zinc-400" />
                 </div>
-              </div>
+              </MotionCard>
             );
           })}
         </div>

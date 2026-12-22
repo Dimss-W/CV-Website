@@ -2,6 +2,8 @@
 
 import React from 'react';
 import { Education } from '@/types';
+import RevealWords from './RevealWords';
+import { MotionCard, MotionTag } from './MotionPrimitives';
 
 interface EducationSectionProps {
   educations: Education[];
@@ -13,25 +15,33 @@ export default function EducationSection({ educations }: EducationSectionProps) 
       <div className="container max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 relative z-10">
         
         {/* Section Header */}
-        <div className="flex flex-col items-center text-center mb-14 sm:mb-16 reveal-on-scroll">
-          <div className="section-tag">
+        <div className="flex flex-col items-center text-center mb-14 sm:mb-16">
+          <MotionTag className="section-tag">
             <span>Pendidikan Tinggi</span>
-          </div>
-          <h2 className="section-heading mb-4">
-            Studi Sistem Informasi
-          </h2>
-          <p className="section-description">
-            Pondasi keilmuan teknologi informasi terstruktur yang memadukan rekayasa perangkat lunak, 
-            tata kelola basis data relasional, dan penyelesaian masalah proses bisnis.
-          </p>
+          </MotionTag>
+          <RevealWords
+            as="h2"
+            text="Studi Sistem Informasi"
+            className="section-heading mb-4"
+          />
+          <RevealWords
+            as="p"
+            mode="body"
+            text="Pondasi keilmuan teknologi informasi terstruktur yang memadukan rekayasa perangkat lunak, tata kelola basis data relasional, dan penyelesaian masalah proses bisnis."
+            className="section-description"
+          />
         </div>
 
         {/* Education Bento Cards */}
         <div className="space-y-6">
           {educations.map((edu, idx) => (
-            <div
+            <MotionCard
               key={edu.id || idx}
-              className="p-6 sm:p-8 rounded-2xl bg-zinc-900/40 border border-zinc-800 hover:border-zinc-700 transition-all duration-300 relative overflow-hidden group reveal-scale spotlight-card"
+              direction="scale"
+              delay={idx * 0.1}
+              hoverLift={-5}
+              hoverScale={1.008}
+              className="p-6 sm:p-8 rounded-2xl bg-zinc-900/40 border border-zinc-800 hover:border-zinc-700 transition-colors duration-300 relative overflow-hidden group spotlight-card"
             >
               <div className="relative z-10">
                 <div className="flex flex-wrap items-start justify-between gap-4 mb-5">
@@ -86,7 +96,7 @@ export default function EducationSection({ educations }: EducationSectionProps) 
                   </div>
                 )}
               </div>
-            </div>
+            </MotionCard>
           ))}
         </div>
 

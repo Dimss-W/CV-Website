@@ -1,8 +1,11 @@
 'use client';
 
 import React, { useState, useEffect, useRef, useCallback } from 'react';
+import { motion } from 'motion/react';
 import { Profile } from '@/types';
 import LanyardCard from './LanyardCard';
+import RevealWords from './RevealWords';
+import { MotionCard } from './MotionPrimitives';
 import { playTactileClick, playSoftPop } from '@/lib/sound';
 
 interface HeroProps {
@@ -136,30 +139,54 @@ export default function Hero({ profile }: HeroProps) {
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-14 items-center">
           
           {/* Left Column: Human Content & Value Proposition (7 Cols) */}
-          <div className="lg:col-span-7 flex flex-col justify-center text-left order-2 lg:order-1 reveal-left">
+          <div className="lg:col-span-7 flex flex-col justify-center text-left order-2 lg:order-1">
             
             {/* Status Pill */}
-            <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-zinc-900 border border-zinc-800 text-zinc-300 text-xs font-medium w-fit mb-5 shadow-sm">
+            <motion.div
+              initial={{ opacity: 0, y: 12 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ duration: 0.45, ease: [0.16, 1, 0.3, 1] }}
+              className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-zinc-900 border border-zinc-800 text-zinc-300 text-xs font-medium w-fit mb-5 shadow-sm"
+            >
               <span>Tersedia untuk Peluang Full-Time &amp; Proyek Industri</span>
-            </div>
+            </motion.div>
 
             {/* Name & Headline */}
-            <h1 className="text-4xl sm:text-5xl lg:text-6xl font-bold tracking-tight text-white leading-[1.15] mb-3">
-              Dimas Wijanarko
-            </h1>
+            <RevealWords
+              immediate
+              as="h1"
+              text="Dimas Wijanarko"
+              className="text-4xl sm:text-5xl lg:text-6xl font-bold tracking-tight text-white leading-[1.15] mb-3"
+              stagger={0.08}
+            />
 
-            <p className="text-lg sm:text-xl text-zinc-300 font-medium leading-relaxed mb-4">
-              Full Stack Software Engineer &amp; Mahasiswa Sistem Informasi
-            </p>
+            <RevealWords
+              immediate
+              as="p"
+              mode="heading"
+              delay={0.14}
+              stagger={0.04}
+              text="Full Stack Software Engineer & Mahasiswa Sistem Informasi"
+              className="text-lg sm:text-xl text-zinc-300 font-medium leading-relaxed mb-4"
+            />
 
-            <p className="text-sm sm:text-base text-zinc-400 leading-relaxed max-w-xl mb-8">
-              Mahasiswa aktif S1 Sistem Informasi Universitas Bina Sarana Informatika (UBSI). 
-              Berfokus pada rekayasa perangkat lunak Web &amp; Mobile (Laravel &amp; Flutter) serta pengolahan analitik data 
-              (Power BI &amp; SQL), dengan pengalaman industri di PT PGAS Telekomunikasi Nusantara (PGNCOM) dan tersertifikasi Database Administrator BNSP.
-            </p>
+            <RevealWords
+              immediate
+              as="p"
+              mode="body"
+              delay={0.28}
+              stagger={0.018}
+              text="Mahasiswa aktif S1 Sistem Informasi Universitas Bina Sarana Informatika (UBSI). Berfokus pada rekayasa perangkat lunak Web & Mobile (Laravel & Flutter) serta pengolahan analitik data (Power BI & SQL), dengan pengalaman industri di PT PGAS Telekomunikasi Nusantara (PGNCOM) dan tersertifikasi Database Administrator BNSP."
+              className="text-sm sm:text-base text-zinc-400 leading-relaxed max-w-xl mb-8"
+            />
 
             {/* Action Buttons */}
-            <div className="flex flex-wrap items-center gap-3 sm:gap-4 mb-10">
+            <motion.div
+              initial={{ opacity: 0, y: 16 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ duration: 0.5, delay: 0.35, ease: [0.16, 1, 0.3, 1] }}
+              className="flex flex-wrap items-center gap-3 sm:gap-4 mb-10"
+            >
               <a
                 href="#projects"
                 onClick={playTactileClick}
@@ -190,41 +217,64 @@ export default function Hero({ profile }: HeroProps) {
                 <i className="ri-mail-line text-base" />
                 <span>Hubungi via Email</span>
               </a>
-            </div>
+            </motion.div>
 
             {/* Key Metrics Bento */}
             <div className="grid grid-cols-3 gap-3 sm:gap-4 pt-6 border-t border-zinc-800/80">
-              <div className="p-3.5 rounded-xl bg-zinc-900/50 border border-zinc-800/80 text-left">
+              <MotionCard
+                immediate
+                delay={0.4}
+                hoverLift={-4}
+                hoverScale={1.02}
+                className="p-3.5 rounded-xl bg-zinc-900/50 border border-zinc-800/80 hover:border-zinc-700 text-left spotlight-card transition-colors"
+              >
                 <div className="text-xl sm:text-2xl font-bold text-white font-mono">
                   6+
                 </div>
                 <div className="text-xs text-zinc-400 mt-0.5">
                   Proyek Nyata
                 </div>
-              </div>
+              </MotionCard>
 
-              <div className="p-3.5 rounded-xl bg-zinc-900/50 border border-zinc-800/80 text-left">
+              <MotionCard
+                immediate
+                delay={0.48}
+                hoverLift={-4}
+                hoverScale={1.02}
+                className="p-3.5 rounded-xl bg-zinc-900/50 border border-zinc-800/80 hover:border-zinc-700 text-left spotlight-card transition-colors"
+              >
                 <div className="text-xl sm:text-2xl font-bold text-zinc-200 font-mono">
                   2 BNSP
                 </div>
                 <div className="text-xs text-zinc-400 mt-0.5">
                   Sertifikasi Resmi
                 </div>
-              </div>
+              </MotionCard>
 
-              <div className="p-3.5 rounded-xl bg-zinc-900/50 border border-zinc-800/80 text-left">
+              <MotionCard
+                immediate
+                delay={0.56}
+                hoverLift={-4}
+                hoverScale={1.02}
+                className="p-3.5 rounded-xl bg-zinc-900/50 border border-zinc-800/80 hover:border-zinc-700 text-left spotlight-card transition-colors"
+              >
                 <div className="text-xl sm:text-2xl font-bold text-white font-mono">
                   Juara 1
                 </div>
                 <div className="text-xs text-zinc-400 mt-0.5">
                   IT Bootcamp UBSI
                 </div>
-              </div>
+              </MotionCard>
             </div>
           </div>
 
           {/* Right Column: Clean Visual Showcase (5 Cols) */}
-          <div className="lg:col-span-5 relative flex flex-col items-center justify-center order-1 lg:order-2 reveal-right delay-100">
+          <motion.div
+            initial={{ opacity: 0, y: 20, scale: 0.96 }}
+            animate={{ opacity: 1, y: 0, scale: 1 }}
+            transition={{ duration: 0.65, delay: 0.15, ease: [0.16, 1, 0.3, 1] }}
+            className="lg:col-span-5 relative flex flex-col items-center justify-center order-1 lg:order-2"
+          >
             
             {/* Minimalist Switcher */}
             <div className="flex items-center gap-1 p-1 rounded-full bg-zinc-900 border border-zinc-800 mb-4 z-20">
@@ -343,7 +393,7 @@ export default function Hero({ profile }: HeroProps) {
               </div>
             )}
 
-          </div>
+          </motion.div>
 
         </div>
       </div>

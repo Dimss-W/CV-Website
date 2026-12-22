@@ -1,8 +1,11 @@
 'use client';
 
 import React, { useState } from 'react';
+import { motion } from 'motion/react';
 import { Profile } from '@/types';
 import { submitContactMessage } from '@/lib/data';
+import RevealWords from './RevealWords';
+import { MotionCard, MotionTag } from './MotionPrimitives';
 import { playTactileClick } from '@/lib/sound';
 
 interface ContactSectionProps {
@@ -75,26 +78,35 @@ export default function ContactSection({ profile }: ContactSectionProps) {
       <div className="container max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 relative z-10">
         
         {/* Section Header */}
-        <div className="flex flex-col items-center text-center mb-14 sm:mb-16 reveal-on-scroll">
-          <div className="section-tag">
+        <div className="flex flex-col items-center text-center mb-14 sm:mb-16">
+          <MotionTag className="section-tag">
             <span>Kontak &amp; Kolaborasi</span>
-          </div>
-          <h2 className="section-heading mb-4">
-            Mari Terhubung &amp; Berdiskusi
-          </h2>
-          <p className="section-description">
-            Apakah Anda memiliki proyek aplikasi, kebutuhan software engineer, 
-            atau peluang karir profesional? Hubungi saya langsung melalui formulir atau email resmi di bawah ini.
-          </p>
+          </MotionTag>
+          <RevealWords
+            as="h2"
+            text="Mari Terhubung & Berdiskusi"
+            className="section-heading mb-4"
+          />
+          <RevealWords
+            as="p"
+            mode="body"
+            text="Apakah Anda memiliki proyek aplikasi, kebutuhan software engineer, atau peluang karir profesional? Hubungi saya langsung melalui formulir atau email resmi di bawah ini."
+            className="section-description"
+          />
         </div>
 
         {/* 2-Column Split */}
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-10 items-start">
           
           {/* Left Column: Direct Access Hub (5 Cols) */}
-          <div className="lg:col-span-5 space-y-4 reveal-left">
+          <div className="lg:col-span-5 space-y-4">
             {/* Availability Banner */}
-            <div className="p-6 rounded-2xl bg-zinc-900/40 border border-zinc-800">
+            <MotionCard
+              direction="left"
+              delay={0}
+              hoverLift={-4}
+              className="p-6 rounded-2xl bg-zinc-900/40 border border-zinc-800 hover:border-zinc-700 spotlight-card transition-colors"
+            >
               <div className="flex items-center gap-2 text-xs font-mono font-medium text-emerald-400 uppercase tracking-wider mb-2">
                 <span>Ketersediaan: Aktif</span>
               </div>
@@ -105,10 +117,15 @@ export default function ContactSection({ profile }: ContactSectionProps) {
                 Siap berkontribusi secara Full-Time, Kontrak, maupun Freelance dalam pengembangan 
                 aplikasi Web, Mobile (Flutter), dan Analitika Data Enterprise.
               </p>
-            </div>
+            </MotionCard>
 
             {/* Official Email Direct Card */}
-            <div className="p-5 rounded-2xl bg-zinc-900/40 border border-zinc-800 flex flex-col gap-3">
+            <MotionCard
+              direction="left"
+              delay={0.08}
+              hoverLift={-4}
+              className="p-5 rounded-2xl bg-zinc-900/40 border border-zinc-800 hover:border-zinc-700 flex flex-col gap-3 spotlight-card transition-colors"
+            >
               <div className="flex items-center justify-between gap-3">
                 <div className="flex items-center gap-3 truncate">
                   <div className="w-10 h-10 rounded-xl bg-zinc-800 border border-zinc-700 flex items-center justify-center text-zinc-300 text-lg shrink-0">
@@ -144,15 +161,22 @@ export default function ContactSection({ profile }: ContactSectionProps) {
                 <i className="ri-external-link-line text-xs text-zinc-400" />
                 <span>Buka Aplikasi Email</span>
               </a>
-            </div>
+            </MotionCard>
 
             {/* Social Links */}
-            <div className="p-5 rounded-2xl bg-zinc-900/40 border border-zinc-800">
+            <MotionCard
+              direction="left"
+              delay={0.16}
+              hoverLift={-4}
+              className="p-5 rounded-2xl bg-zinc-900/40 border border-zinc-800 hover:border-zinc-700 spotlight-card transition-colors"
+            >
               <span className="text-xs font-mono uppercase text-zinc-400 tracking-wider block mb-3">
                 Jaringan Profesional
               </span>
               <div className="grid grid-cols-3 gap-2">
-                <a
+                <motion.a
+                  whileHover={{ y: -3, scale: 1.03 }}
+                  transition={{ type: 'spring', stiffness: 360, damping: 22 }}
                   href="https://github.com/Dimss-W"
                   target="_blank"
                   rel="noopener noreferrer"
@@ -161,9 +185,11 @@ export default function ContactSection({ profile }: ContactSectionProps) {
                 >
                   <i className="ri-github-fill text-lg text-zinc-400 group-hover:text-white" />
                   <span className="text-xs font-medium text-zinc-300">GitHub</span>
-                </a>
+                </motion.a>
 
-                <a
+                <motion.a
+                  whileHover={{ y: -3, scale: 1.03 }}
+                  transition={{ type: 'spring', stiffness: 360, damping: 22 }}
                   href="https://linkedin.com/in/dmswijanarko"
                   target="_blank"
                   rel="noopener noreferrer"
@@ -172,9 +198,11 @@ export default function ContactSection({ profile }: ContactSectionProps) {
                 >
                   <i className="ri-linkedin-box-fill text-lg text-zinc-400 group-hover:text-white" />
                   <span className="text-xs font-medium text-zinc-300">LinkedIn</span>
-                </a>
+                </motion.a>
 
-                <a
+                <motion.a
+                  whileHover={{ y: -3, scale: 1.03 }}
+                  transition={{ type: 'spring', stiffness: 360, damping: 22 }}
                   href="https://instagram.com/dimsswijanark_"
                   target="_blank"
                   rel="noopener noreferrer"
@@ -183,13 +211,19 @@ export default function ContactSection({ profile }: ContactSectionProps) {
                 >
                   <i className="ri-instagram-line text-lg text-zinc-400 group-hover:text-white" />
                   <span className="text-xs font-medium text-zinc-300">Instagram</span>
-                </a>
+                </motion.a>
               </div>
-            </div>
+            </MotionCard>
           </div>
 
           {/* Right Column: Modern Form (7 Cols) */}
-          <div className="lg:col-span-7 p-6 sm:p-8 rounded-2xl bg-zinc-900/40 border border-zinc-800 reveal-right delay-100 spotlight-card">
+          <MotionCard
+            direction="right"
+            delay={0.1}
+            hoverLift={-3}
+            hoverScale={1.004}
+            className="lg:col-span-7 p-6 sm:p-8 rounded-2xl bg-zinc-900/40 border border-zinc-800 hover:border-zinc-700 transition-colors spotlight-card"
+          >
             <h3 className="text-lg font-semibold text-white mb-1.5">
               Kirimkan Pesan atau Brief Kebutuhan
             </h3>
@@ -284,7 +318,7 @@ export default function ContactSection({ profile }: ContactSectionProps) {
                 )}
               </button>
             </form>
-          </div>
+          </MotionCard>
 
         </div>
 
